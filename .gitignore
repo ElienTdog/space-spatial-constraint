@@ -1,0 +1,16 @@
+.DS_Store
+__pycache__/
+*.pyc
+
+# Local validation artifacts; regenerate with the MVP validation runbook.
+中期后进展/test_cases/mvp_validation/
+
+# Generated experiment outputs and model/runtime assets.
+中期后进展/**/output/
+中期后进展/**/checkpoints/
+*.pt
+*.pth
+*.onnx
+
+# Nested repository metadata should stay owned by its own repo.
+中期后进展/ljh-codex-desktop-loopback-repair-skill/.git/

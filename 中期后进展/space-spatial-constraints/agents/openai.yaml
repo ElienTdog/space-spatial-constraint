@@ -1,0 +1,4 @@
+interface:
+  display_name: "Spatial Constraints"
+  short_description: "Extract spatial constraints from image depth anchors"
+  default_prompt: "Use $space-spatial-constraints to extract spatial constraints from an indoor image, relative depth map, and anchor references."
