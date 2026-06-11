@@ -40,15 +40,21 @@ Validate that depth shape equals image height/width and that the depth standard 
 
 ## 4. YOLO Anchor Detection
 
-Run local YOLO11 on the same image and convert detections into skill references:
+Run local YOLO11 on the same image and convert detections into skill references. When sign anchors are enabled, also run YOLO-World with local CLIP support:
 
 ```text
-YOLO detections -> references_yolo.json
+raw detection -> eligibility filtering -> adaptive anchor curation -> calibration residual filtering
 ```
 
-Default anchor classes are `person`, `bench`, `chair`, and `couch`. Each emitted reference must contain `class`, `bbox`, `real_height`, `confidence`, `pixel_height`, `size_source`, and `detector`.
+Default YOLO11 anchor classes are `person`, `bench`, `chair`, and `couch`. YOLO-World sign prompts include `sign`, `board`, `indicator`, `text`, `panel`, `notice`, `plaque`, `direction sign`, `gate sign`, `airport sign`, and `information board`.
 
-Reject detections with tiny boxes, invalid coordinates, unsupported classes, or duplicate IoU. Keep up to six same-class anchors for person-heavy scenes so calibration residual checks can remove poor anchors.
+Each emitted reference must contain `class`, `bbox`, `real_height`, `confidence`, `pixel_height`, `size_source`, and `detector`. In the default `curated` mode, `references` contains only the selected calibration anchors, not every usable detection. Raw model outputs stay in `detections/yolo_raw_detections.json`, and real but unselected candidates are recorded in `rejected`.
+
+Sign anchors are normalized to `class: sign`. They use only `real_height`, default `0.6m`; sign width is not used for scale calibration. A sign must pass a front-facing check before it can become a reference. The check rejects edge-clipped signs, extreme aspect ratios, or sign crops without reliable near-horizontal sign edges.
+
+Reject detections with tiny boxes, invalid coordinates, unsupported classes, or duplicate IoU. Adaptive anchor curation then selects at most five high-quality calibration anchors from the remaining candidates. The selection is image-dependent: multiple clear front-facing signs may be used when people are absent, while person-heavy images should keep only the clearest and most complete people. Small signs below the sign calibration height threshold are rejected even if YOLO-World detects them.
+
+Use `--anchor-selection broad` only when comparing against the older many-anchor behavior. MVP validation should use the default `curated` mode.
 
 ## 5. Anchor Preparation
 
@@ -59,7 +65,7 @@ For each anchor:
 3. Check `real_height`.
 4. Reject tiny boxes.
 5. Deduplicate by IoU.
-6. Deduplicate by class and IoU.
+6. Apply adaptive anchor curation unless broad mode is requested.
 7. Sample relative depth at the bbox center using a small median window.
 8. Estimate anchor distance:
 
@@ -100,6 +106,7 @@ Always report:
 
 - Depth Anything output stats;
 - YOLO raw and kept detection counts;
+- sign detector mode and accepted sign count when sign detection is enabled;
 - camera model source;
 - anchors used and rejected;
 - calibration `k`, `b`, error metrics, and negative depth ratio;

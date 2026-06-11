@@ -29,6 +29,9 @@ Useful options:
 ```bash
 --yolo-confidence 0.20
 --yolo-model /path/to/yolo11s.pt
+--sign-mode required
+--yolo-world-model /path/to/yolov8s-worldv2.pt
+--clip-root /path/to/CLIP-main
 --depth-anything-root /path/to/Depth-Anything-V2-main
 --max-per-class 6
 --max-negative-depth-ratio 0.25
@@ -46,9 +49,15 @@ python scripts/extract_spatial_constraints.py \
 
 ## Anchor Rules
 
-YOLO v1 uses stable COCO anchors first: person, bench, chair, and couch. Person anchors are preferred because YOLO detects them reliably in transportation spaces. Avoid using column height, lights, screens, plants, or decorative objects as primary scale anchors.
+YOLO v1 uses stable COCO anchors first: person, bench, chair, and couch. Person anchors are preferred because YOLO detects them reliably in transportation spaces.
 
-Require at least two usable anchors. More anchors help only when they are non-duplicate, visible, and geometrically diverse. The script rejects tiny boxes, missing heights, duplicate boxes, invalid coordinates, and poor calibration results.
+Airport or transportation sign anchors are supported through YOLO-World when `--sign-mode` is `auto` or `required`. Sign anchors use only a fixed real height, default `0.6m`; sign width is not used for metric calibration because sign width varies by venue and design. A sign must be front-facing before it can be used as an anchor. Slanted signs, edge-clipped signs, or detections whose front-facing geometry cannot be verified are rejected and reported with a failure reason.
+
+Avoid using column height, lights, screens, plants, or decorative objects as primary scale anchors.
+
+Require at least two usable anchors. The default `curated` anchor selection keeps at most five calibration anchors, chosen from the clearest and most complete detections in the specific image. It may select multiple clear front-facing signs when people are absent, or select only the strongest people when no signs are available. More detections are kept as raw evidence, but they do not all participate in calibration. Use `--anchor-selection broad` only for comparison with the older many-anchor behavior.
+
+More anchors help only when they are non-duplicate, visible, complete, and geometrically diverse. The script rejects tiny boxes, small signs that are poor calibration references, missing heights, duplicate boxes, invalid coordinates, unselected lower-quality anchors, and poor calibration results.
 
 ## Interpreting Results
 

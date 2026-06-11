@@ -10,7 +10,17 @@ from typing import Any, Dict, Optional
 
 from depth_anything_runner import DEFAULT_DEPTH_ANYTHING_ROOT, run_depth_anything
 from extract_spatial_constraints import extract_constraints, make_json_safe, save_json
-from yolo_anchor_detector import DEFAULT_MODEL_PATH, detect_yolo_anchors
+from yolo_anchor_detector import (
+    DEFAULT_CLIP_ROOT,
+    DEFAULT_MODEL_PATH,
+    DEFAULT_YOLO_WORLD_MODEL_PATH,
+    SIGN_MODES,
+    SIGN_STANDARD,
+    ANCHOR_SELECTION_MODES,
+    DEFAULT_MAX_CALIBRATION_ANCHORS,
+    DEFAULT_SIGN_MIN_PIXEL_HEIGHT,
+    detect_yolo_anchors,
+)
 
 
 def failure_payload(
@@ -84,6 +94,16 @@ def run_auto_pipeline(args: argparse.Namespace) -> Dict[str, Any]:
             min_pixel_height=args.yolo_min_pixel_height,
             max_per_class=args.max_per_class,
             image_size=args.yolo_imgsz,
+            sign_mode=args.sign_mode,
+            yolo_world_model_path=Path(args.yolo_world_model),
+            sign_confidence=args.sign_confidence,
+            sign_image_size=args.sign_imgsz,
+            clip_root=Path(args.clip_root) if args.clip_root else None,
+            sign_real_height=args.sign_real_height,
+            clip_cache_root=Path(args.clip_cache_root) if args.clip_cache_root else None,
+            anchor_selection=args.anchor_selection,
+            max_calibration_anchors=args.max_calibration_anchors,
+            sign_min_pixel_height=args.sign_min_pixel_height,
         )
     except RuntimeError as exc:
         reason = "yolo_import_failed" if "yolo_import_failed" in str(exc) else "yolo_failed"
@@ -155,6 +175,16 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--yolo-confidence", type=float, default=0.20)
     parser.add_argument("--yolo-min-pixel-height", type=float, default=30.0)
     parser.add_argument("--yolo-imgsz", type=int, default=1280)
+    parser.add_argument("--sign-mode", choices=sorted(SIGN_MODES), default="auto")
+    parser.add_argument("--yolo-world-model", default=str(DEFAULT_YOLO_WORLD_MODEL_PATH))
+    parser.add_argument("--sign-confidence", type=float, default=0.05)
+    parser.add_argument("--sign-imgsz", type=int, default=1280)
+    parser.add_argument("--clip-root", default=str(DEFAULT_CLIP_ROOT))
+    parser.add_argument("--clip-cache-root", default=None)
+    parser.add_argument("--sign-real-height", type=float, default=float(SIGN_STANDARD["real_height"]))
+    parser.add_argument("--anchor-selection", choices=sorted(ANCHOR_SELECTION_MODES), default="curated")
+    parser.add_argument("--max-calibration-anchors", type=int, default=DEFAULT_MAX_CALIBRATION_ANCHORS)
+    parser.add_argument("--sign-min-pixel-height", type=float, default=DEFAULT_SIGN_MIN_PIXEL_HEIGHT)
     parser.add_argument("--min-pixel-height", type=float, default=10.0)
     parser.add_argument("--max-per-class", type=int, default=6)
     parser.add_argument("--max-negative-depth-ratio", type=float, default=0.25)

@@ -28,12 +28,26 @@ PYTHON="/Users/bytedance/.cache/codex-runtimes/codex-primary-runtime/dependencie
 IMAGE="$WORKSPACE/中期后进展/test_cases/用户附件.png"
 DEPTH_ROOT="$WORKSPACE/中期后进展/Depth-Anything-V2-main"
 YOLO_MODEL="$WORKSPACE/中期后进展/yolo_workspace/models/yolo11s.pt"
+YOLO_WORLD_MODEL="$WORKSPACE/中期后进展/yolo_workspace/yolov8s-worldv2.pt"
+CLIP_ROOT="$WORKSPACE/中期后进展/CLIP-main/CLIP-main"
 RUN_DIR="$WORKSPACE/中期后进展/test_cases/mvp_validation"
 ```
 
 ## 2. Verification Steps
 
 Run every step from a clean terminal. Record each command, exit code, and key output.
+
+Before sign-required validation, verify YOLO-World dependencies:
+
+```bash
+"$PYTHON" -c 'import sys; sys.path.insert(0, "'"$CLIP_ROOT"'"); import clip, tqdm, ftfy, regex; print("OK: yolo-world dependencies")'
+```
+
+If this fails, install the missing packages into the validation Python environment and keep using the local CLIP source path:
+
+```bash
+"$PYTHON" -m pip install tqdm ftfy regex
+```
 
 ### Step 1: Skill Structure
 
@@ -86,7 +100,17 @@ cd "$SKILL_DIR"
   --confidence 0.20 \
   --min-pixel-height 30 \
   --max-per-class 6 \
-  --imgsz 1280
+  --imgsz 1280 \
+  --sign-mode required \
+  --yolo-world-model "$YOLO_WORLD_MODEL" \
+  --sign-confidence 0.05 \
+  --sign-imgsz 1280 \
+  --clip-root "$CLIP_ROOT" \
+  --clip-cache-root "$RUN_DIR/clip_cache" \
+  --sign-real-height 0.6 \
+  --anchor-selection curated \
+  --max-calibration-anchors 5 \
+  --sign-min-pixel-height 120
 ```
 
 Pass criteria:
@@ -94,10 +118,14 @@ Pass criteria:
 - Exit code is `0`.
 - `raw_detection_count > 0`.
 - `kept_count >= 2`.
+- `kept_count <= 5`.
+- At least one kept reference has `class="sign"`.
+- Every kept sign reference has `front_facing_check.accepted=true`.
 - Every kept reference has `class`, `bbox`, `real_height`, `confidence`, `pixel_height`, and `detector`.
+- Small or low-quality detected signs that are not useful for calibration are rejected rather than kept.
 - `references_yolo.json`, `yolo_raw_detections.json`, and `yolo_detection_boxes.png` exist.
 
-Stop if this fails. Do not handwrite fake references to pass the MVP.
+Stop if this fails. Do not handwrite fake references to pass the MVP. For sign validation, a detected sign that is slanted, clipped, or not verifiably front-facing must stay rejected.
 
 ### Step 4: End-To-End Automatic Pipeline
 
@@ -115,7 +143,17 @@ cd "$SKILL_DIR"
   --yolo-model "$YOLO_MODEL" \
   --yolo-confidence 0.20 \
   --yolo-imgsz 1280 \
-  --max-per-class 6
+  --max-per-class 6 \
+  --sign-mode required \
+  --yolo-world-model "$YOLO_WORLD_MODEL" \
+  --sign-confidence 0.05 \
+  --sign-imgsz 1280 \
+  --clip-root "$CLIP_ROOT" \
+  --clip-cache-root "$RUN_DIR/clip_cache" \
+  --sign-real-height 0.6 \
+  --anchor-selection curated \
+  --max-calibration-anchors 5 \
+  --sign-min-pixel-height 120
 ```
 
 Pass criteria:
@@ -125,6 +163,8 @@ Pass criteria:
 - Final JSON has `success=true`.
 - `failure_reasons` is empty.
 - At least two references are used.
+- No more than five references are used.
+- At least one sign reference is detected and passes the front-facing check.
 - JSON includes `depth_report`, `yolo_report`, `camera_model`, `calibration`, `dimensions`, and `artifacts`.
 
 ### Step 5: Artifact And Credibility Audit
@@ -135,6 +175,7 @@ root = pathlib.Path("/Users/bytedance/Documents/毕业设计中后期/中期后�
 skill = pathlib.Path("/Users/bytedance/Documents/毕业设计中后期/中期后进展/space-spatial-constraints")
 data = json.loads((root / "results/spatial_constraints.json").read_text(encoding="utf-8"))
 depth = np.load(root / "depth/depth_raw.npy")
+refs = json.loads((root / "references/references_yolo.json").read_text(encoding="utf-8"))
 artifacts = data.get("artifacts", {})
 exists = {
     k: ((skill / v).resolve().exists() if not pathlib.Path(v).is_absolute() else pathlib.Path(v).exists())
@@ -146,7 +187,11 @@ print(json.dumps({
     "warnings": data.get("warnings"),
     "manual_review_needed": data.get("manual_review_needed"),
     "references_used": len(data.get("references_used", [])),
+    "references_used_classes": [r.get("name_en") or r.get("class") for r in data.get("references_used", [])],
     "references_rejected": len(data.get("references_rejected", [])),
+    "kept_count": refs.get("kept_count"),
+    "kept_reference_classes": [r.get("class") for r in refs.get("references", [])],
+    "detector_rejected_reasons": [r.get("rejected_reason") for r in refs.get("rejected", [])],
     "negative_depth_ratio": data.get("calibration", {}).get("negative_depth_ratio"),
     "calibration_mae": data.get("calibration", {}).get("mae"),
     "calibration_rmse": data.get("calibration", {}).get("rmse"),
@@ -156,6 +201,7 @@ print(json.dumps({
     "depth_shape": list(depth.shape),
     "depth_std": float(np.nanstd(depth)),
     "yolo": data.get("yolo_report"),
+    "sign_references": [r for r in refs.get("references", []) if r.get("class") == "sign"],
     "artifact_exists": exists,
 }, ensure_ascii=False, indent=2))'
 ```
@@ -165,6 +211,8 @@ Pass criteria:
 - `success=true`.
 - `failure_reasons=[]`.
 - `references_used >= 2`.
+- `kept_count <= 5`.
+- At least one item appears in `sign_references`.
 - `negative_depth_ratio <= 0.25`.
 - `depth_std > 1e-6`.
 - Every value in `artifact_exists` is `true`.
@@ -174,7 +222,10 @@ Pass criteria:
 
 - Missing Depth checkpoint, YOLO weights, or imports such as `torch`, `cv2`, or `ultralytics` is an environment blocker.
 - YOLO with `kept_count < 2` means the automatic MVP fails for that image and setting.
+- In sign-required validation, zero accepted front-facing sign anchors is a failure, even if person/chair anchors are enough.
 - A negative `scale_factor` is not automatically a failure; relative depth direction can be inverted.
+- Sign anchors use fixed `real_height` only. Sign width is not a scale source because sign width varies.
+- Slanted, edge-clipped, or uncertain sign detections must be rejected.
 - `visible_depth` is only the visible depth in the image, not the full room or corridor length.
 - The current dimension method uses `structure_slice_depth_contour`; it is acceptable for MVP feasibility, but not enough for high-confidence architectural measurement.
 - High calibration error means the pipeline is feasible but the measurement is not yet reliable.
@@ -194,6 +245,7 @@ YOLO retries:
 - Try `--confidence 0.20`, then `0.10`, then `0.05`.
 - Try `--imgsz 1280`, then `960`, then `640` if runtime is a problem.
 - Inspect `rejected` reasons before changing anchor rules.
+- For sign retries, inspect `sign_front_facing_unknown`, `sign_not_front_facing`, and `sign_touches_image_edge` before changing prompts or thresholds.
 
 Calibration retries:
 
@@ -224,6 +276,7 @@ MVP status: PASS
 Skill validation: PASS
 Depth Anything: PASS, shape=<H,W>, depth_std=<value>
 YOLO: PASS, raw_detection_count=<n>, kept_count=<n>
+Sign anchor: PASS, accepted_sign_count=<n>
 Auto pipeline: PASS, references_used=<n>
 Credibility audit: negative_depth_ratio=<value>, mae=<value>, rmse=<value>
 Artifacts:

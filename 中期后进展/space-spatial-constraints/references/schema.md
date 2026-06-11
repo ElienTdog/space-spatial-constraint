@@ -57,13 +57,37 @@ YOLO reference output:
       "confidence": 0.83,
       "yolo_confidence": 0.98,
       "size_source": "built_in_anchor_standards:person.real_height",
-      "detector": "yolo11s.pt"
+      "detector": "yolo11s.pt",
+      "selection_score": 4.32,
+      "selection_order": 1
+    },
+    {
+      "class": "sign",
+      "detected_class": "airport sign",
+      "bbox": [1410, 2095, 2248, 2256],
+      "pixel_height": 161,
+      "pixel_width": 838,
+      "real_height": 0.6,
+      "confidence": 0.42,
+      "yolo_confidence": 0.60,
+      "size_source": "built_in_anchor_standards:airport_sign.real_height",
+      "detector": "yolov8s-worldv2.pt",
+      "selection_score": 3.81,
+      "selection_order": 2,
+      "front_facing_check": {
+        "accepted": true,
+        "reason": "front_facing_sign"
+      }
     }
   ],
   "raw_detection_count": 20,
-  "kept_count": 6
+  "kept_count": 5
 }
 ```
+
+In default `curated` mode, `references` is the selected calibration set and should contain at most five anchors. It is not the full detection list. Full model outputs are stored in the raw detections artifact, and real detections that were not selected can appear in `rejected`.
+
+Sign anchors use only `real_height` for distance calibration. Width is not a stable physical standard and must not be used as a scale source unless a user supplies a measured width separately.
 
 ## Output Fields
 
@@ -136,3 +160,13 @@ Automatic pipeline failure reasons include:
 - `yolo_model_not_found`
 - `not_enough_yolo_references`
 - `calibration_failed`
+
+Sign-related rejected reasons include:
+
+- `sign_detector_unavailable`
+- `sign_touches_image_edge`
+- `sign_aspect_ratio_out_of_range`
+- `sign_front_facing_unknown`
+- `sign_not_front_facing`
+- `sign_too_small_for_calibration`
+- `not_selected_by_anchor_curation`
