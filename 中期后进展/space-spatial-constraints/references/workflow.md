@@ -11,12 +11,21 @@ Optional:
 - `--fx` and `--fy`.
 - `--fov-degrees`.
 - `--space-type`.
+- `--measurement-hints` when the user supplies real measured reference data.
+- `--no-structure-frame` only for ablation or regression comparison.
+- `--structure-line-min-length-ratio`, default `0.06`.
 
 Manual fallback requires:
 
 - RGB image path.
 - Relative depth `.npy` path.
 - Reference JSON with anchor `bbox` and `real_height`.
+
+Optional measurement hints:
+
+- Convert user natural language into `measurement_hints.v1` JSON first.
+- Do not pass free-form natural language into Python.
+- If no hints are supplied, run the existing YOLO + Depth Anything flow unchanged.
 
 ## 2. Camera Model
 
@@ -81,6 +90,13 @@ Fit:
 metric_depth = k * relative_depth + b
 ```
 
+When `--measurement-hints` is provided, merge usable hint-derived distance
+constraints with YOLO anchors before fitting. `point_distance` contributes a
+direct real distance at a sampled pixel or bbox center. `object_height` and
+`object_width` become distance constraints through the camera model and measured
+pixel size. Weight hints by their confidence and uncertainty, and keep YOLO
+anchors as real model evidence.
+
 Allow positive or negative `k`. A negative `k` can be valid when the relative depth direction is inverted.
 
 Reject or fail when:
@@ -92,13 +108,42 @@ Low class diversity is reported as a quality warning instead of an automatic fai
 
 ## 7. Dimension Estimate
 
-Current v1 does not use structural-line extraction. It uses a fallback horizontal depth slice:
+By default, run a conservative spatial reference frame stage after calibration
+and before final reporting:
+
+```text
+RGB -> Canny -> HoughLinesP -> depth-filtered line candidates -> anchor-aligned local frame
+```
+
+Use person anchors first. The person's bbox bottom-center defines the local
+measurement slice. If no person is available, use the highest-quality anchor
+center. Width is accepted as `structure_frame_anchor_aligned` only when reliable
+left and right structure-line boundaries cross the local slice.
+
+If structure-line evidence is not reliable, fall back to a horizontal depth
+slice:
 
 - width from the X range of a valid structure slice;
 - visible depth from the Z range of that slice;
 - height from a central vertical band when reliable, otherwise `null`.
 
 Call the depth result `visible_depth`, not full room length.
+When fallback happens, keep the depth-slice result and warn with
+`structure_frame_fallback_to_depth_slice`. Use `--no-structure-frame` only when
+explicitly comparing against the older depth-slice-only behavior.
+
+Structure-frame line evidence is reported in `spatial_frame`,
+`structure_lines_used`, and `structure_lines_rejected`. It is only boundary
+evidence; it must not replace Depth Anything, YOLO, or measurement hints.
+
+If a valid `space_height` hint exists, use it as the reported
+`dimensions.height` after calibration succeeds. Preserve the previous image
+estimate in `height_before_measurement_hint` when present, and emit a warning if
+the measured height conflicts with the image-derived estimate.
+
+`segment_length` hints are checked after metric depth calibration. Report their
+predicted length, absolute error, and whether they are consistent or conflicting;
+do not use them to fake a successful calibration.
 
 ## 8. Reporting
 
@@ -109,7 +154,10 @@ Always report:
 - sign detector mode and accepted sign count when sign detection is enabled;
 - camera model source;
 - anchors used and rejected;
+- measurement hints used and rejected;
+- structure frame, structure lines used, and structure lines rejected when requested;
 - calibration `k`, `b`, error metrics, and negative depth ratio;
+- calibration source counts for YOLO anchors and measurement hints;
 - dimensions with confidence;
 - warnings and failure reasons.
 

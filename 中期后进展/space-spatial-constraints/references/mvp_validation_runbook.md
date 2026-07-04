@@ -308,3 +308,37 @@ Calibration RMSE: 5.74530600127787
 ```
 
 Interpretation: the real pipeline is feasible, but the current calibration error is large enough that the dimensions should not be presented as reliable ground-truth measurements.
+
+## 8. SegFormer-B1 Spatial Surface Validation
+
+This is a separate real-model validation stage. It must not be described as a
+Depth Anything, YOLO, or final-dimensions result.
+
+```bash
+cd "$SKILL_DIR"
+python3 -m pip install --user -r references/semantic_layout_requirements.txt
+python3 scripts/download_segformer_b1_model.py \
+  --model-dir "$WORKSPACE/中期后进展/models/segformer-b1-ade20k"
+python3 scripts/semantic_layout_runner.py \
+  --image "$IMAGE" \
+  --model-dir "$WORKSPACE/中期后进展/models/segformer-b1-ade20k" \
+  --output-dir "$WORKSPACE/中期后进展/test_cases/segformer_b1_surface_validation" \
+  --device cpu
+python3 scripts/verify_semantic_layout_run.py \
+  --run-dir "$WORKSPACE/中期后进展/test_cases/segformer_b1_surface_validation" \
+  --model-dir "$WORKSPACE/中期后进展/models/segformer-b1-ade20k"
+```
+
+Pass criteria:
+
+- The runner and verifier both exit `0`.
+- The output includes `semantic_layout.native_logits.npz`, `labels_native.npy`,
+  `labels.npy`, both PNG visualizations, `model_execution.json`,
+  `model_execution.log`, `semantic_layout.json`, and `artifact_manifest.json`.
+- `model_execution.json.forward_pass_count` is `2` and verifier output has
+  `replay_performed=true`.
+- `artifact_manifest.json` hashes every success artifact and the local model
+  manifest; the verifier recomputes labels from logits and reruns the model.
+- Any missing model, import error, changed input/model/artifact, or replay
+  mismatch is a failure. Only `semantic_layout.failure.json` may be published
+  for a failed run.

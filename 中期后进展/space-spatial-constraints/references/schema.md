@@ -89,6 +89,50 @@ In default `curated` mode, `references` is the selected calibration set and shou
 
 Sign anchors use only `real_height` for distance calibration. Width is not a stable physical standard and must not be used as a scale source unless a user supplies a measured width separately.
 
+## Measurement Hints
+
+`measurement_hints.v1` is optional. Use it only when the user provides real
+measured reference data. Natural language should be converted into this JSON
+before running the pipeline.
+
+```json
+{
+  "version": "measurement_hints.v1",
+  "measurements": [
+    {
+      "id": "laser_distance_to_sign",
+      "type": "point_distance",
+      "value_m": 6.2,
+      "uncertainty_m": 0.15,
+      "target": {
+        "kind": "bbox",
+        "bbox": [1410, 2095, 2248, 2256],
+        "sample": "center"
+      },
+      "source": "user_laser_measurement"
+    },
+    {
+      "id": "ceiling_height",
+      "type": "space_height",
+      "value_m": 2.8,
+      "uncertainty_m": 0.05,
+      "source": "user_laser_measurement"
+    }
+  ]
+}
+```
+
+Supported measurement types:
+
+- `point_distance`: measured camera-to-point or camera-to-bbox distance. The target may be `{"kind": "point", "point": [x, y]}`, `{"kind": "bbox", "bbox": [x1, y1, x2, y2]}`, or `{"kind": "reference", "name": "yolo_person_1"}`.
+- `object_height`: measured real height for a target bbox or named reference.
+- `object_width`: measured real width for a target bbox or named reference.
+- `space_height`: measured room, corridor, or hall height. It updates `dimensions.height` after calibration succeeds.
+- `segment_length`: measured real length between two image points. It is checked against calibrated metric depth and reported as consistent or conflicting.
+
+Invalid hints are reported in `measurement_hints_rejected`. Conflicting hints
+must produce warnings instead of silently changing the result.
+
 ## Output Fields
 
 ```json
@@ -107,6 +151,34 @@ Sign anchors use only `real_height` for distance calibration. Width is not a sta
   },
   "references_used": [],
   "references_rejected": [],
+  "measurement_hints_used": [],
+  "measurement_hints_rejected": [],
+  "spatial_frame": {
+    "success": true,
+    "method": "structure_frame_anchor_aligned",
+    "origin_anchor": {
+      "name": "yolo_person_1",
+      "class": "person",
+      "measurement_point": [450, 2800],
+      "selection_reason": "person_bottom_center"
+    },
+    "width_endpoints": {
+      "left": {
+        "pixel": [120, 2800],
+        "xyz_m": [-3.2, 1.1, 6.4],
+        "line_id": "line_4"
+      },
+      "right": {
+        "pixel": [2600, 2800],
+        "xyz_m": [3.4, 1.0, 6.2],
+        "line_id": "line_9"
+      }
+    },
+    "confidence": 0.72,
+    "fallback_reasons": []
+  },
+  "structure_lines_used": [],
+  "structure_lines_rejected": [],
   "calibration": {
     "success": true,
     "scale_factor": -1.2,
@@ -114,13 +186,17 @@ Sign anchors use only `real_height` for distance calibration. Width is not a sta
     "mae": 1.1,
     "rmse": 1.4,
     "negative_depth_ratio": 0.02,
+    "sources": {
+      "yolo_anchor": 3,
+      "measurement_hint": 1
+    },
     "leave_one_out": []
   },
   "dimensions": {
     "width": 8.9,
     "height": null,
     "visible_depth": 15.9,
-    "method": "structure_slice_depth_contour"
+    "method": "structure_frame_anchor_aligned"
   },
   "confidence": {
     "width": 0.65,
@@ -160,6 +236,14 @@ Automatic pipeline failure reasons include:
 - `yolo_model_not_found`
 - `not_enough_yolo_references`
 - `calibration_failed`
+
+Structure-frame warnings include:
+
+- `structure_frame_low_confidence`
+- `structure_frame_fallback_to_depth_slice`
+- `anchor_not_suitable_for_spatial_frame`
+- `left_right_boundary_uncertain`
+- `ceiling_floor_boundary_uncertain`
 
 Sign-related rejected reasons include:
 

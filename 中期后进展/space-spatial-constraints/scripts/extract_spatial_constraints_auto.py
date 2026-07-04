@@ -120,7 +120,7 @@ def run_auto_pipeline(args: argparse.Namespace) -> Dict[str, Any]:
         save_json(constraints_path, payload)
         return payload
 
-    if yolo_report["kept_count"] < 2:
+    if yolo_report["kept_count"] < 2 and not args.measurement_hints:
         payload = failure_payload(
             args.space_type,
             "not_enough_yolo_references",
@@ -144,6 +144,9 @@ def run_auto_pipeline(args: argparse.Namespace) -> Dict[str, Any]:
         min_pixel_height=args.min_pixel_height,
         max_per_class=args.max_per_class,
         max_negative_depth_ratio=args.max_negative_depth_ratio,
+        measurement_hints=args.measurement_hints,
+        use_structure_frame=args.use_structure_frame,
+        structure_line_min_length_ratio=args.structure_line_min_length_ratio,
     )
     result = extract_constraints(constraints_args)
     result["artifacts"] = {**result.get("artifacts", {}), **artifacts}
@@ -188,6 +191,15 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--min-pixel-height", type=float, default=10.0)
     parser.add_argument("--max-per-class", type=int, default=6)
     parser.add_argument("--max-negative-depth-ratio", type=float, default=0.25)
+    parser.add_argument("--measurement-hints", default=None)
+    parser.add_argument(
+        "--no-structure-frame",
+        dest="use_structure_frame",
+        action="store_false",
+        help="Disable the default OpenCV structure-line spatial frame attempt",
+    )
+    parser.set_defaults(use_structure_frame=True)
+    parser.add_argument("--structure-line-min-length-ratio", type=float, default=0.06)
     return parser.parse_args()
 
 

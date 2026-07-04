@@ -18,6 +18,14 @@ from spatial_measurement_core import (
     robust_depth_calibration,
     structure_slice_dimensions,
 )
+from spatial_frame import estimate_spatial_frame_dimensions
+from measurement_hints import (
+    apply_space_height_hints,
+    calibration_source_counts,
+    empty_measurement_hint_report,
+    evaluate_segment_length_hints,
+    prepare_measurement_hints,
+)
 
 
 def load_json(path: Path) -> Any:
@@ -158,6 +166,7 @@ def prepare_calibration_references(
         calibration_refs.append({
             "name": ref.get("name") or ref.get("class"),
             "name_en": ref.get("class"),
+            "source": ref.get("source") or ("yolo_anchor" if ref.get("detector") else "reference_json"),
             "bbox": ref["bbox"],
             "coords": coords,
             "pixel_height": float(ref["pixel_height"]),
@@ -167,6 +176,7 @@ def prepare_calibration_references(
             "distance": float(distance),
             "weight": float(ref.get("confidence", 1.0)),
             "size_source": ref.get("size_source", "provided_or_inferred"),
+            "detector": ref.get("detector"),
         })
 
     return {
@@ -214,6 +224,17 @@ def extract_constraints(args: argparse.Namespace) -> Dict[str, Any]:
         args.min_pixel_height,
         args.max_per_class,
     )
+    measurement_hints_path = getattr(args, "measurement_hints", None)
+    if measurement_hints_path:
+        hint_report = prepare_measurement_hints(
+            load_json(Path(measurement_hints_path)),
+            references,
+            depth_map,
+            camera,
+        )
+    else:
+        hint_report = empty_measurement_hint_report()
+    calibration_refs = prepared["calibration_refs"] + hint_report["calibration_refs"]
 
     warnings = []
     if camera.source.startswith("estimated_from_horizontal_fov"):
@@ -223,18 +244,30 @@ def extract_constraints(args: argparse.Namespace) -> Dict[str, Any]:
 
     calibration = robust_depth_calibration(
         depth_map,
-        prepared["calibration_refs"],
+        calibration_refs,
         max_negative_ratio=args.max_negative_depth_ratio,
     )
     warnings.extend(calibration.get("quality_warnings", []))
+    warnings.extend(hint_report.get("warnings", []))
 
     if "scale_factor" not in calibration:
+        calibration.setdefault("sources", calibration_source_counts(calibration.get("kept_references", [])))
+        measurement_rejected = hint_report["rejected"] + [
+            ref
+            for ref in calibration.get("rejected_references", [])
+            if ref.get("source") == "measurement_hint"
+        ]
         return {
             "success": False,
             "space_type": args.space_type,
             "camera_model": camera.to_dict(),
             "references_used": [],
             "references_rejected": prepared["rejected"] + calibration.get("rejected_references", []),
+            "measurement_hints_used": [],
+            "measurement_hints_rejected": measurement_rejected,
+            "spatial_frame": None,
+            "structure_lines_used": [],
+            "structure_lines_rejected": [],
             "calibration": calibration,
             "dimensions": None,
             "confidence": {"width": 0.0, "height": 0.0, "visible_depth": 0.0},
@@ -247,14 +280,21 @@ def extract_constraints(args: argparse.Namespace) -> Dict[str, Any]:
     dimensions = None
     contour_path = None
     failure_reasons = list(calibration.get("failure_reasons", []))
+    segment_hints_used: List[Dict[str, Any]] = []
+    segment_hints_rejected: List[Dict[str, Any]] = []
+    spatial_frame = None
+    structure_lines_used: List[Dict[str, Any]] = []
+    structure_lines_rejected: List[Dict[str, Any]] = []
 
     if not failure_reasons:
+        fallback_dimensions = None
+        dims_failure_reasons: List[str] = []
         dims_report = structure_slice_dimensions(calibration["metric_depth"], camera)
         if dims_report.get("success"):
             contour = dims_report.pop("contour")
             contour_path = str(Path(args.output).with_suffix(".contour.csv"))
             np.savetxt(contour_path, contour, delimiter=",", header="X,Z", comments="")
-            dimensions = {
+            fallback_dimensions = {
                 "width": dims_report.get("width"),
                 "height": dims_report.get("height"),
                 "visible_depth": dims_report.get("depth"),
@@ -265,13 +305,63 @@ def extract_constraints(args: argparse.Namespace) -> Dict[str, Any]:
                 "slice_y": dims_report.get("slice_y"),
                 "slice_height": dims_report.get("slice_height"),
             }
-            if dimensions["height"] is None:
-                warnings.append("height_not_reliably_observed")
         else:
-            failure_reasons.extend(dims_report.get("failure_reasons", ["dimension_estimation_failed"]))
+            dims_failure_reasons = dims_report.get("failure_reasons", ["dimension_estimation_failed"])
+
+        use_structure_frame = bool(getattr(args, "use_structure_frame", True))
+        if use_structure_frame:
+            frame_report = estimate_spatial_frame_dimensions(
+                str(image_path),
+                calibration["metric_depth"],
+                camera,
+                calibration.get("kept_references", []),
+                fallback_dimensions,
+                min_length_ratio=float(getattr(args, "structure_line_min_length_ratio", 0.06)),
+            )
+            spatial_frame = frame_report.get("spatial_frame")
+            structure_lines_used = frame_report.get("structure_lines_used", [])
+            structure_lines_rejected = frame_report.get("structure_lines_rejected", [])
+            warnings.extend(frame_report.get("warnings", []))
+            if frame_report.get("success"):
+                dimensions = frame_report.get("dimensions")
+            elif fallback_dimensions is not None:
+                dimensions = fallback_dimensions
+            else:
+                failure_reasons.extend(frame_report.get("failure_reasons", dims_failure_reasons))
+        elif fallback_dimensions is not None:
+            dimensions = fallback_dimensions
+        else:
+            failure_reasons.extend(dims_failure_reasons)
+
+        if dimensions and dimensions.get("height") is None:
+            warnings.append("height_not_reliably_observed")
+
+        segment_hints_used, segment_hints_rejected, segment_warnings = evaluate_segment_length_hints(
+            hint_report["segment_length_hints"],
+            calibration.get("metric_depth"),
+            camera,
+        )
+        warnings.extend(segment_warnings)
+
+    dimensions, space_height_used, space_height_warnings = apply_space_height_hints(
+        dimensions,
+        hint_report["space_height_hints"],
+    )
+    warnings.extend(space_height_warnings)
 
     success = len(failure_reasons) == 0 and dimensions is not None
     calibration_public = {k: v for k, v in calibration.items() if k != "metric_depth"}
+    calibration_public["sources"] = calibration_source_counts(calibration_public.get("kept_references", []))
+    measurement_hints_used = [
+        ref
+        for ref in calibration_public.get("kept_references", [])
+        if ref.get("source") == "measurement_hint"
+    ] + space_height_used + segment_hints_used
+    measurement_hints_rejected = hint_report["rejected"] + segment_hints_rejected + [
+        ref
+        for ref in calibration_public.get("rejected_references", [])
+        if ref.get("source") == "measurement_hint"
+    ]
 
     return {
         "success": success,
@@ -279,6 +369,11 @@ def extract_constraints(args: argparse.Namespace) -> Dict[str, Any]:
         "camera_model": camera.to_dict(),
         "references_used": calibration_public.get("kept_references", []),
         "references_rejected": prepared["rejected"] + calibration_public.get("rejected_references", []),
+        "measurement_hints_used": measurement_hints_used,
+        "measurement_hints_rejected": measurement_hints_rejected,
+        "spatial_frame": spatial_frame,
+        "structure_lines_used": structure_lines_used,
+        "structure_lines_rejected": structure_lines_rejected,
         "calibration": calibration_public,
         "dimensions": dimensions,
         "confidence": confidence_from_report(success, calibration_public, dimensions),
@@ -304,6 +399,15 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--min-pixel-height", type=float, default=10.0, help="Reject anchors smaller than this height")
     parser.add_argument("--max-per-class", type=int, default=6, help="Maximum anchors retained for each class after IoU dedupe")
     parser.add_argument("--max-negative-depth-ratio", type=float, default=0.25, help="Fail when calibrated non-positive depth ratio exceeds this")
+    parser.add_argument("--measurement-hints", default=None, help="Optional measurement_hints.v1 JSON with real-world user measurements")
+    parser.add_argument(
+        "--no-structure-frame",
+        dest="use_structure_frame",
+        action="store_false",
+        help="Disable the default OpenCV structure-line spatial frame attempt",
+    )
+    parser.set_defaults(use_structure_frame=True)
+    parser.add_argument("--structure-line-min-length-ratio", type=float, default=0.06, help="Minimum structure-line length as image diagonal ratio")
     return parser.parse_args()
 
 
