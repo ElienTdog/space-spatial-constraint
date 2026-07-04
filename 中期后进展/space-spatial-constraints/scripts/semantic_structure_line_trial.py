@@ -148,8 +148,10 @@ def depth_curvature_response(depth: np.ndarray) -> Tuple[np.ndarray, Dict[str, f
 
 def person_exclusion_mask(references_path: Path, image_shape: Tuple[int, int], padding_px: int = 24) -> np.ndarray:
     references = read_json(references_path)
+    if isinstance(references, dict):
+        references = references.get("references", [])
     if not isinstance(references, list):
-        raise ValueError("person_references_not_a_list")
+        raise ValueError("person_references_not_a_list_or_references_object")
     mask = np.zeros(image_shape, dtype=bool)
     for reference in references:
         bbox = reference.get("bbox") if isinstance(reference, dict) else None

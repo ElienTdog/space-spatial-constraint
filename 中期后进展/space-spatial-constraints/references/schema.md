@@ -219,20 +219,31 @@ must produce warnings instead of silently changing the result.
 
 ## Experimental Semantic-Depth VP Structure Frame
 
-`semantic_depth_vp_structure_frame` is a planned experimental structure-line
-payload. It is produced by the independent semantic-depth VP trial and must not
-be consumed as final dimensions until the main pipeline explicitly wires it in.
+`semantic_depth_vp_structure_frame` is the experimental structure-line payload
+emitted by `extract_spatial_constraints_auto.py` when
+`--structure-frame-method auto` or `semantic-depth-vp` is used. It may drive
+`dimensions.method = semantic_depth_vp_projective_anchor_slice` only after its quality
+gate and person-anchored projective slice both pass. Otherwise it is diagnostic
+evidence and the pipeline must keep the legacy/depth fallback dimensions.
 
 ```json
 {
   "semantic_depth_vp_structure_frame": {
     "method": "semantic_depth_vp_fitted",
-    "default_long_side": 1024,
+    "semantic_long_side": 1024,
+    "success": true,
     "eligible_for_dimensions": true,
+    "used_for_dimensions": true,
     "vanishing_point": {
       "accepted": true,
-      "point_native": [114.818553, 155.576214],
+      "point": [114.818553, 155.576214],
       "mean_residual_native_px": 0.437863
+    },
+    "quality_gate": {
+      "passed": true,
+      "accepted_count": 4,
+      "rejected": [],
+      "warnings": ["semantic_depth_vp_left_floor_wall_low_support"]
     },
     "lines": [
       {
@@ -252,16 +263,55 @@ be consumed as final dimensions until the main pipeline explicitly wires it in.
         }
       }
     ],
+    "anchor_slice": {
+      "success": true,
+      "method": "semantic_depth_vp_projective_anchor_slice",
+      "origin_anchor": {
+        "name": "yolo_person_5",
+        "class": "person",
+        "anchor_type": "person",
+        "anchor_ground_contact": true,
+        "anchor_pixel": [1881.5, 3102.0],
+        "anchor_depth_m": 5.474983,
+        "selection_reason": "person_bottom_center_ground_contact"
+      },
+      "slice_plane": {
+        "type": "projective_anchor_slice",
+        "bottom_edge_source": "image_horizontal_line_through_person_bottom_center",
+        "vertical_boundary_source": "image_vertical_lines_through_projective_floor_intersections",
+        "intersections_allow_outside_image": true,
+        "anchor_depth_m": 5.474983
+      },
+      "slice_corners_pixel": {
+        "left_floor": [-2278.63638, 3102.0],
+        "right_floor": [2525.89285, 3102.0],
+        "left_ceiling": [-2278.63638, 1752.92069],
+        "right_ceiling": [2525.89285, 1452.47532]
+      },
+      "width_endpoints": {
+        "left": {"pixel": [596.7272, 3101.99996], "line_id": "left_floor_wall"},
+        "right": {"pixel": [2293.86979, 3101.99996], "line_id": "right_floor_wall"}
+      },
+      "dimensions": {
+        "width": 3.92,
+        "height": 3.05,
+        "visible_depth": 3.33,
+        "method": "semantic_depth_vp_projective_anchor_slice",
+        "width_source": "semantic_depth_vp_projective_floor_intersections",
+        "height_source": "semantic_depth_vp_projective_floor_ceiling_intersections",
+        "visible_depth_source": "fallback_depth_slice_not_full_corridor_length"
+      }
+    },
     "warnings": []
   }
 }
 ```
 
 Eligibility requires all four `left/right × ceiling_wall/floor_wall` lines to
-be accepted and a shared VP to be accepted. Future dimension consumers should
-still apply stricter per-line quality thresholds; the current 1024 validation
-shows `left_floor_wall` is the weakest boundary and should not be treated as
-equally reliable by default.
+be accepted, a shared VP to be accepted, and per-line support thresholds to
+pass. The current 1024 validation shows `left_floor_wall` is the weakest
+boundary; consumers should preserve the low-support warning and avoid reporting
+the resulting width as high confidence.
 
 ## Failure Behavior
 

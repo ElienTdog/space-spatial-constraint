@@ -36,7 +36,7 @@ class SemanticStructureLineTrialTests(unittest.TestCase):
         from pathlib import Path
         with tempfile.TemporaryDirectory() as temporary:
             path = Path(temporary) / "people.json"
-            path.write_text(json.dumps([{"bbox": [10, 10, 20, 20]}]), encoding="utf-8")
+            path.write_text(json.dumps({"references": [{"bbox": [10, 10, 20, 20]}]}), encoding="utf-8")
             mask = person_exclusion_mask(path, (40, 40), padding_px=2)
             self.assertTrue(mask[8, 8])
             self.assertFalse(mask[7, 7])

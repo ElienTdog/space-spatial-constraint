@@ -5,11 +5,20 @@ from __future__ import annotations
 
 import argparse
 import json
+import shutil
 from pathlib import Path
 from typing import Any, Dict, Optional
 
+import numpy as np
+
 from depth_anything_runner import DEFAULT_DEPTH_ANYTHING_ROOT, run_depth_anything
 from extract_spatial_constraints import extract_constraints, make_json_safe, save_json
+from semantic_depth_vp_fitter import (
+    build_anchor_slice_frame,
+    read_json as read_semantic_json,
+    run as run_semantic_depth_vp,
+)
+from semantic_layout_runner import DEFAULT_MODEL_DIR as DEFAULT_SEMANTIC_MODEL_DIR, run_layout_validation
 from yolo_anchor_detector import (
     DEFAULT_CLIP_ROOT,
     DEFAULT_MODEL_PATH,
@@ -21,6 +30,10 @@ from yolo_anchor_detector import (
     DEFAULT_SIGN_MIN_PIXEL_HEIGHT,
     detect_yolo_anchors,
 )
+
+
+STRUCTURE_FRAME_METHODS = ("auto", "semantic-depth-vp", "legacy", "none")
+SEMANTIC_DEPTH_VP_METHODS = {"auto", "semantic-depth-vp"}
 
 
 def failure_payload(
@@ -43,6 +56,147 @@ def failure_payload(
     }
 
 
+def add_warning(result: Dict[str, Any], warning: str) -> None:
+    warnings = result.setdefault("warnings", [])
+    if warning not in warnings:
+        warnings.append(warning)
+
+
+def reset_generated_dir(path: Path, output_root: Path) -> None:
+    if not path.exists():
+        return
+    resolved_path = path.resolve()
+    resolved_root = output_root.resolve()
+    if resolved_path == resolved_root or resolved_root not in resolved_path.parents:
+        raise ValueError(f"refuse_to_remove_unexpected_path:{path}")
+    shutil.rmtree(path)
+
+
+def calibrated_metric_depth(depth_path: Path, calibration: Dict[str, Any]) -> np.ndarray:
+    if "scale_factor" not in calibration or "offset" not in calibration:
+        raise ValueError("calibration_scale_or_offset_missing")
+    depth = np.load(depth_path).astype(np.float32, copy=False)
+    return float(calibration["scale_factor"]) * depth + float(calibration["offset"])
+
+
+def run_semantic_depth_vp_stage(
+    result: Dict[str, Any],
+    args: argparse.Namespace,
+    image_path: Path,
+    depth_path: Path,
+    references_path: Path,
+    output_dir: Path,
+    results_dir: Path,
+) -> Dict[str, Any]:
+    semantic_layout_dir = output_dir / "semantic_layout"
+    semantic_vp_dir = output_dir / "semantic_depth_vp"
+    anchor_slice_overlay = results_dir / "semantic_depth_vp_projective_anchor_slice.png"
+    result.setdefault("artifacts", {}).update({
+        "semantic_layout_dir": str(semantic_layout_dir),
+        "semantic_depth_vp_dir": str(semantic_vp_dir),
+        "semantic_depth_vp_lines": str(semantic_vp_dir / "semantic_depth_vp_lines.json"),
+        "semantic_depth_vp_report": str(semantic_vp_dir / "semantic_depth_vp_report.json"),
+        "semantic_depth_vp_projective_anchor_slice": str(anchor_slice_overlay),
+        "semantic_depth_vp_projective_anchor_slice_extended": str(anchor_slice_overlay.with_name(f"{anchor_slice_overlay.stem}.extended{anchor_slice_overlay.suffix}")),
+    })
+
+    semantic_frame: Dict[str, Any] = {
+        "success": False,
+        "method": "semantic_depth_vp_fitted",
+        "semantic_long_side": int(args.semantic_long_side),
+        "semantic_layout_run_dir": str(semantic_layout_dir),
+        "run_dir": str(semantic_vp_dir),
+        "eligible_for_dimensions": False,
+        "used_for_dimensions": False,
+    }
+
+    calibration = result.get("calibration") or {}
+    if "scale_factor" not in calibration:
+        semantic_frame["failure_reasons"] = ["semantic_depth_vp_skipped_without_metric_calibration"]
+        result["semantic_depth_vp_structure_frame"] = semantic_frame
+        add_warning(result, "semantic_depth_vp_skipped_without_metric_calibration")
+        return result
+
+    try:
+        reset_generated_dir(semantic_layout_dir, output_dir)
+        reset_generated_dir(semantic_vp_dir, output_dir)
+        model_dir = Path(args.semantic_model_dir)
+        layout_report = run_layout_validation(
+            image_path=image_path,
+            model_dir=model_dir,
+            output_dir=semantic_layout_dir,
+            device="cpu",
+            long_side=int(args.semantic_long_side),
+        )
+        vp_report = run_semantic_depth_vp(
+            image_path=image_path,
+            semantic_run_dir=semantic_layout_dir,
+            depth_path=depth_path,
+            person_references=references_path,
+            output_dir=semantic_vp_dir,
+            model_dir=model_dir,
+        )
+        lines = read_semantic_json(semantic_vp_dir / "semantic_depth_vp_lines.json").get("lines", [])
+        metric_depth = calibrated_metric_depth(depth_path, calibration)
+        slice_frame = None
+        if vp_report.get("eligible_for_dimensions"):
+            slice_frame = build_anchor_slice_frame(
+                image_path=image_path,
+                lines=lines,
+                references_path=references_path,
+                metric_depth=metric_depth,
+                camera=result["camera_model"],
+                fallback_dimensions=result.get("dimensions"),
+                overlay_path=anchor_slice_overlay,
+                slice_anchor_name=args.slice_anchor_name,
+            )
+        else:
+            add_warning(result, "semantic_depth_vp_quality_gate_failed_fallback_to_legacy_or_depth_slice")
+
+        semantic_frame.update({
+            "success": bool(vp_report.get("success")),
+            "semantic_layout": {
+                "surface_validation_usable": layout_report.get("surface_validation_usable"),
+                "runtime": layout_report.get("runtime"),
+                "warnings": layout_report.get("warnings", []),
+            },
+            "vanishing_point": vp_report.get("vanishing_point"),
+            "counts": vp_report.get("counts"),
+            "quality_gate": vp_report.get("quality_gate"),
+            "eligible_for_dimensions": bool(vp_report.get("eligible_for_dimensions")),
+            "warnings": vp_report.get("warnings", []),
+            "lines": lines,
+            "anchor_slice": slice_frame,
+        })
+        result["semantic_depth_vp_structure_frame"] = semantic_frame
+
+        for warning in vp_report.get("warnings", []):
+            add_warning(result, warning)
+
+        if slice_frame and slice_frame.get("success"):
+            semantic_frame["used_for_dimensions"] = True
+            result["dimensions"] = slice_frame["dimensions"]
+            result["spatial_frame"] = semantic_frame
+            result["structure_lines_used"] = [line for line in lines if line.get("status") == "accepted"]
+            result["structure_lines_rejected"] = [line for line in lines if line.get("status") != "accepted"]
+            semantic_width_confidence = 0.50 if (vp_report.get("warnings") or slice_frame.get("warnings")) else 0.65
+            result.setdefault("confidence", {})["width"] = semantic_width_confidence
+            for warning in slice_frame.get("warnings", []):
+                add_warning(result, warning)
+        elif vp_report.get("eligible_for_dimensions"):
+            semantic_frame["failure_reasons"] = (slice_frame or {}).get("failure_reasons", ["semantic_depth_vp_projective_anchor_slice_failed"])
+            add_warning(result, "semantic_depth_vp_projective_anchor_slice_failed_fallback_to_legacy_or_depth_slice")
+
+    except Exception as exc:
+        semantic_frame["failure_reasons"] = ["semantic_depth_vp_stage_failed"]
+        semantic_frame["error"] = str(exc)
+        result["semantic_depth_vp_structure_frame"] = semantic_frame
+        add_warning(result, "semantic_depth_vp_stage_failed_fallback_to_legacy_or_depth_slice")
+
+    result["manual_review_needed"] = bool(result.get("warnings") or not result.get("success"))
+    return result
+
+
 def run_auto_pipeline(args: argparse.Namespace) -> Dict[str, Any]:
     image_path = Path(args.image)
     output_dir = Path(args.output_dir)
@@ -50,6 +204,7 @@ def run_auto_pipeline(args: argparse.Namespace) -> Dict[str, Any]:
     detections_dir = output_dir / "detections"
     references_dir = output_dir / "references"
     results_dir = output_dir / "results"
+    structure_frame_method = "none" if not args.use_structure_frame else args.structure_frame_method
 
     depth_path = depth_dir / "depth_raw.npy"
     depth_vis_path = depth_dir / "depth_vis.png"
@@ -145,10 +300,11 @@ def run_auto_pipeline(args: argparse.Namespace) -> Dict[str, Any]:
         max_per_class=args.max_per_class,
         max_negative_depth_ratio=args.max_negative_depth_ratio,
         measurement_hints=args.measurement_hints,
-        use_structure_frame=args.use_structure_frame,
+        use_structure_frame=structure_frame_method in {"auto", "legacy"},
         structure_line_min_length_ratio=args.structure_line_min_length_ratio,
     )
     result = extract_constraints(constraints_args)
+    result["structure_frame_method"] = structure_frame_method
     result["artifacts"] = {**result.get("artifacts", {}), **artifacts}
     result["depth_report"] = depth_report
     result["yolo_report"] = {
@@ -158,6 +314,17 @@ def run_auto_pipeline(args: argparse.Namespace) -> Dict[str, Any]:
     }
     if not result.get("success"):
         result.setdefault("failure_reasons", []).append("calibration_failed")
+
+    if structure_frame_method in SEMANTIC_DEPTH_VP_METHODS:
+        result = run_semantic_depth_vp_stage(
+            result=result,
+            args=args,
+            image_path=image_path,
+            depth_path=depth_path,
+            references_path=references_path,
+            output_dir=output_dir,
+            results_dir=results_dir,
+        )
 
     save_json(constraints_path, result)
     return result
@@ -196,10 +363,14 @@ def parse_args() -> argparse.Namespace:
         "--no-structure-frame",
         dest="use_structure_frame",
         action="store_false",
-        help="Disable the default OpenCV structure-line spatial frame attempt",
+        help="Disable all structure-frame attempts, including semantic-depth VP",
     )
     parser.set_defaults(use_structure_frame=True)
+    parser.add_argument("--structure-frame-method", choices=STRUCTURE_FRAME_METHODS, default="auto")
     parser.add_argument("--structure-line-min-length-ratio", type=float, default=0.06)
+    parser.add_argument("--semantic-model-dir", default=str(DEFAULT_SEMANTIC_MODEL_DIR))
+    parser.add_argument("--semantic-long-side", type=int, default=1024)
+    parser.add_argument("--slice-anchor-name", default=None, help="Optional reference name, e.g. yolo_person_5, for the projective person-anchor slice.")
     return parser.parse_args()
 
 

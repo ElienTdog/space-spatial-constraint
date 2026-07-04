@@ -37,6 +37,9 @@ Useful options:
 --max-per-class 6
 --max-negative-depth-ratio 0.25
 --measurement-hints /path/to/measurement_hints.json
+--structure-frame-method auto
+--semantic-long-side 1024
+--slice-anchor-name yolo_person_5
 --no-structure-frame
 --structure-line-min-length-ratio 0.06
 ```
@@ -76,16 +79,31 @@ Anything.
 
 ## Structure Frame
 
-The pipeline attempts a V1 spatial reference-frame stage by default after depth
-calibration. It uses OpenCV `Canny + HoughLinesP` line candidates, filters them
-with calibrated metric depth, and tries to align width estimation to a local YOLO
-anchor, preferring a person's bottom-center point when present.
+The default `--structure-frame-method auto` now runs the semantic-depth VP
+candidate after Depth Anything, YOLO, and metric calibration. It uses
+SegFormer-B1 ADE20K at `--semantic-long-side 1024`, depth curvature, a
+person/clutter exclusion mask, weighted line fitting, and a shared VP quality
+gate. If four semantic structure lines pass and a person bottom-center anchor
+can form a valid projective anchor slice, the result may report
+`dimensions.method = semantic_depth_vp_projective_anchor_slice`.
 
-If structure lines do not provide reliable left and right boundaries, the result
-falls back to the normal `structure_slice_depth_contour` dimensions and reports
-`structure_frame_fallback_to_depth_slice`. This stage must not replace Depth
-Anything, YOLO, or measurement hints. Use `--no-structure-frame` only for
-ablation or regression comparison.
+The slice is constructed from structure-line intersections, not from an image
+scanline or an orthogonalized rectangle: the bottom edge passes through the
+person bbox bottom-center, floor corners lie on the extended floor-wall lines,
+and ceiling corners lie on the extended ceiling-wall lines through vertical
+projective boundaries. Person anchors are preferred because the bbox
+bottom-center is treated as ground contact. Non-person anchors such as signs are
+reported as candidates but are not used for final dimensions without a reliable
+ground projection. Use `--slice-anchor-name` when a specific person should be
+used for a replayable experiment.
+
+This is still a conservative experimental path: weak lines, especially
+`left_floor_wall`, must remain visible as warnings and should reduce width
+confidence. If semantic-depth VP fails, the result falls back to the V1
+structure frame or the normal `structure_slice_depth_contour` dimensions. Use
+`--structure-frame-method legacy` to test only the older OpenCV baseline,
+`semantic-depth-vp` to test the semantic candidate without V1, and
+`none`/`--no-structure-frame` only for ablation.
 
 ## SegFormer Surface Validation
 
@@ -119,14 +137,12 @@ an independent local replay reproduces the saved raw logits. Inspect
 `semantic_layout.failure.json` when a run fails; do not treat an overlay without
 `artifact_manifest.json` and a passing verifier as real model evidence.
 
-## Semantic-Depth VP Structure-Line Trial
+## Semantic-Depth VP Structure-Line Module
 
-The current preferred structure-line research direction is the independent
-`semantic_depth_vp_fitter.py` trial, not full-image generic LSD/Hough line
-selection. It combines SegFormer soft floor/wall/ceiling probabilities, depth
-curvature, person/clutter exclusion, weighted line fitting, and a shared
-vanishing-point gate. It is evidence for the next integration step only; it is
-not yet wired into final `dimensions`.
+The preferred structure-line direction is `semantic_depth_vp_fitter.py`, not
+full-image generic LSD/Hough line selection. It remains runnable as an
+independent replayable module, and `extract_spatial_constraints_auto.py` now
+calls it in `auto` mode before deciding whether to overwrite dimensions.
 
 Use the 1024 SegFormer replay artifact by default:
 
@@ -146,7 +162,9 @@ python3 scripts/semantic_depth_vp_fitter.py \
 ```
 
 See [references/semantic_depth_vp_1024_record.md](references/semantic_depth_vp_1024_record.md)
-for the phase record, ablations, and limitations.
+for the phase record, ablations, and limitations. Read the generated
+`semantic_depth_vp_structure_frame.quality_gate` before trusting any
+line-guided width.
 
 ## Anchor Rules
 
@@ -164,7 +182,7 @@ More anchors help only when they are non-duplicate, visible, complete, and geome
 
 - `scale_factor` may be negative. Do not force it positive; the sign can correctly encode that the relative depth direction is inverted.
 - `visible_depth` is the depth visible in the image, not necessarily the full room or hall length.
-- `dimensions.method` may be `structure_frame_anchor_aligned` when structure lines provide local left/right boundaries.
+- `dimensions.method` may be `semantic_depth_vp_projective_anchor_slice` when semantic-depth VP lines provide a person-grounded projective slice, or `structure_frame_anchor_aligned` for the older V1 baseline.
 - If `height` is `null`, state that height was not reliably observed.
 - If `measurement_hints_used` is non-empty, state which user measurements affected calibration or height.
 - If `manual_review_needed` is true, explain which evidence should be supplied or corrected.

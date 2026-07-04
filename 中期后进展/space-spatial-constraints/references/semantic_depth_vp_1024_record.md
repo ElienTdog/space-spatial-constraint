@@ -1,7 +1,7 @@
 # Semantic-Depth VP 1024 阶段记录
 
 > 记录日期：2026-07-04  
-> 状态：阶段性实验结论，尚未接入最终尺寸计算主链路  
+> 状态：阶段性实验结论；已在 `codex/semantic-depth-vp-integration` 保守接入主链路
 > 推荐默认：SegFormer-B1 ADE20K `--long-side 1024`
 
 ## 1. 目标
@@ -95,7 +95,10 @@ SegFormer soft semantic probabilities
 - `scripts/semantic_structure_line_trial.py`
 - `scripts/semantic_depth_vp_fitter.py`
 
-当前结果仍是独立实验模块，尚未接入 `extract_spatial_constraints_auto.py` 的最终尺寸计算。
+本记录形成时该结果还是独立实验模块；在
+`codex/semantic-depth-vp-integration` 中，`extract_spatial_constraints_auto.py`
+已能在 `--structure-frame-method auto` 下调用它，并在质量门和 anchor slice
+均通过时写入 `dimensions.method = semantic_depth_vp_projective_anchor_slice`。
 
 ## 4. 验证结果
 
@@ -161,7 +164,8 @@ VP mean residual = 0.437863 native px
 - 左侧 floor-wall 是当前最弱边界，不能在尺寸计算中和其它三条线等权使用。
 - SegFormer-B1 对玻璃/反光立面的 `windowpane` 支持较弱，当前不应伪造 `glass_partition` 判断。
 - 1536 会放大局部纹理和右侧立面竖线，当前应作为失败反例，而不是默认高精度模式。
-- 当前模块尚未输出最终蓝色空间截面，也没有写入主 `dimensions` 字段。
+- 集成分支已能输出实验性的蓝色 projective anchor slice 并在质量门通过时写入
+  `dimensions`；但该尺寸仍受结构线外推质量影响，不应标为高置信。
 - 目前验证集中在一张机场图，需要增加更多机场、走廊、开放大厅、普通室内和失败样例。
 
 ## 7. 下一步计划
@@ -179,10 +183,71 @@ extract_spatial_constraints_auto.py
   -> dimensions with evidence
 ```
 
-接入前必须补齐：
+集成分支 `codex/semantic-depth-vp-integration` 已完成第一版保守接入：
 
-- quality gate：4 条线 accepted、VP accepted、最小 inliers/span/score，左侧 floor-wall 更严格；
-- 数值防护：partial/failure 线不能产生 overflow / divide-by-zero warning；
-- schema：输出 `semantic_depth_vp_structure_frame`，并区分 observed/inferred/eligible；
-- 更多图片验证：至少覆盖机场走廊、玻璃墙、开放大厅、多人遮挡和普通室内；
-- fallback：不满足 gate 时保留原深度切片或 V1 structure-frame fallback，不输出伪高置信尺寸。
+- `extract_spatial_constraints_auto.py --structure-frame-method auto` 会先生成
+  SegFormer-B1 1024 replay artifact，再运行 semantic-depth VP fitter；
+- 输出新增 `semantic_depth_vp_structure_frame`，记录 lines、VP、quality gate、
+  anchor slice、warnings 和是否 `used_for_dimensions`；
+- 质量门要求 4 条结构线 accepted、VP accepted、最小 inliers/span/score，通过后才允许
+  `dimensions.method = semantic_depth_vp_projective_anchor_slice`；
+- 蓝色截面 v0 使用 person bbox bottom-center 作为 ground anchor，通过红色结构线的
+  无限延长交点构造 projective anchor slice；非 person anchor 仅记录诊断，默认不用于 dimensions；
+- width/height 来自该 projective anchor slice，visible_depth 仍保守沿用原 depth-slice fallback，
+  并标记 `visible_depth_source = fallback_depth_slice_not_full_corridor_length`；
+- 不满足 gate 或 anchor slice 失败时，保留 V1/depth fallback，不输出伪高置信
+  semantic width。
+
+仍需补齐：
+
+- 至少 8–12 张图的多场景验证：机场走廊、玻璃墙、开放大厅、多人遮挡、普通室内、
+  失败/无明显结构线场景；
+- 阈值校准表：VP residual、line support、line inliers、dimension method、warnings；
+- 论文实验章节：解释为什么不走点云、为什么 depth-only 不够、为什么 1024 是当前默认。
+
+## 8. 2026-07-05 集成修正记录
+
+今天重点修正的是蓝色空间切面的构造方式。第一版集成曾按 anchor depth 在 3D 中求交，
+再把四角正交化成一个规整矩形；这个结果虽然能画出蓝框，但会破坏关键约束：蓝色切面
+四角不一定落在红色空间结构线的交点上。因此该版本不能作为最终尺寸依据。
+
+修正后的方案改为“先画法几何、再估 3D 尺寸”：
+
+- person anchor 仍取 YOLO bbox 脚底中心，优先支持人作为 ground contact anchor；
+- bottom edge 使用经过脚底中心的图像水平线；
+- floor corners 由 bottom edge 与左右 floor-wall 结构线的无限延长线相交得到；
+- ceiling corners 由左右竖直投影边界与左右 ceiling-wall 结构线的无限延长线相交得到；
+- 交点允许在原图外，原始像素坐标保存在 `slice_corners_pixel`，并额外保存 extended overlay；
+- 再用结构线上的 depth samples 拟合局部 3D line，通过 camera ray 与 3D line 的最近点估计
+  `slice_corners_xyz_m`、width 和 height。
+
+当前机场图的显式 anchor 回归使用 `--slice-anchor-name yolo_person_5`。结果中左侧两个角点
+位于画面外，这是由左侧 floor-wall / ceiling-wall 的延长线交点决定的；几何验算显示四个
+角点到对应结构线的距离约为 `1e-6 px` 量级，说明已经满足“蓝色角点必须落在红色结构线
+交点上”的约束。
+
+本次仍保守处理尺寸置信度：
+
+- `dimensions.method = semantic_depth_vp_projective_anchor_slice`；
+- 左侧结构线外推较大时保留 warning；
+- width confidence 在有 VP 或 slice warning 时降低；
+- `visible_depth` 仍沿用原 depth-slice fallback，并明确不是完整走廊长度。
+
+本次验证命令包括：
+
+```text
+python3 -m unittest test_measurement_hints.py test_spatial_frame.py \
+  test_semantic_layout_runner.py test_semantic_structure_line_trial.py \
+  test_semantic_depth_vp_fitter.py test_spatial_boundary_v2_lite.py \
+  test_deeplsd_selection.py
+
+python3 extract_spatial_constraints_auto.py \
+  --image ../../test_cases/用户附件.png \
+  --output-dir ../../test_cases/semantic_depth_vp_projective_yolo_person_5 \
+  --structure-frame-method auto \
+  --semantic-long-side 1024 \
+  --slice-anchor-name yolo_person_5 \
+  --sign-mode auto
+```
+
+本次没有提交 `test_cases/` 大体积 artifact、模型、venv 或上级目录 unrelated untracked 文件。

@@ -12,6 +12,7 @@ Optional:
 - `--fov-degrees`.
 - `--space-type`.
 - `--measurement-hints` when the user supplies real measured reference data.
+- `--structure-frame-method auto|semantic-depth-vp|legacy|none`, default `auto`.
 - `--no-structure-frame` only for ablation or regression comparison.
 - `--structure-line-min-length-ratio`, default `0.06`.
 
@@ -108,52 +109,71 @@ Low class diversity is reported as a quality warning instead of an automatic fai
 
 ## 7. Dimension Estimate
 
-The current automatic pipeline still contains a conservative V1 spatial
-reference-frame stage after calibration and before final reporting:
+The default automatic structure-frame method is now `auto`:
+
+```text
+Depth Anything + YOLO + calibration
+-> SegFormer-B1 ADE20K long-side 1024
+-> semantic-depth VP structure lines
+-> quality gate
+-> person bottom-center projective anchor slice
+-> line-guided width/height + conservative fallback depth
+```
+
+The semantic-depth VP stage combines SegFormer floor/wall/ceiling probabilities,
+depth curvature, person/clutter exclusion, weighted line fitting, and a shared
+vanishing-point gate. It is the preferred structure-line candidate because it
+does not rely on full-image generic LSD/Hough line filtering.
+
+The stage may update `dimensions.method` to
+`semantic_depth_vp_projective_anchor_slice` only when:
+
+- all four `left/right × ceiling_wall/floor_wall` boundaries are accepted;
+- the shared VP is accepted;
+- each accepted line passes minimum support/inlier/span thresholds;
+- a person bottom-center ground anchor has valid metric depth;
+- the projective slice corners can be constructed from the extended structure
+  lines and lifted back to local 3D evidence.
+
+The slice is built by projective construction: the bottom edge is the image
+horizontal line through the person's bbox bottom-center, the floor corners are
+its intersections with the extended floor-wall lines, and the ceiling corners
+come from vertical lines through those floor corners intersecting the extended
+ceiling-wall lines. Intersections may be outside the image and are preserved in
+the artifact. Non-person references such as signs are recorded as candidates but
+are not used for final dimensions unless a reliable ground projection is
+available. Use `--slice-anchor-name yolo_person_5` to reproduce a specific
+person-anchored slice.
+
+If semantic-depth VP is rejected or the projective anchor slice cannot be built, the
+pipeline keeps the existing V1/depth fallback. The V1 baseline remains:
 
 ```text
 RGB -> Canny -> HoughLinesP -> depth-filtered line candidates -> anchor-aligned local frame
 ```
 
-Use person anchors first. The person's bbox bottom-center defines the local
-measurement slice. If no person is available, use the highest-quality anchor
-center. Width is accepted as `structure_frame_anchor_aligned` only when reliable
-left and right structure-line boundaries cross the local slice.
-
-If structure-line evidence is not reliable, fall back to a horizontal depth
+If no structure-line evidence is reliable, fall back to a horizontal depth
 slice:
 
 - width from the X range of a valid structure slice;
 - visible depth from the Z range of that slice;
 - height from a central vertical band when reliable, otherwise `null`.
 
-Call the depth result `visible_depth`, not full room length.
-When fallback happens, keep the depth-slice result and warn with
-`structure_frame_fallback_to_depth_slice`. Use `--no-structure-frame` only when
-explicitly comparing against the older depth-slice-only behavior.
+Call the depth result `visible_depth`, not full room length. When fallback
+happens, keep the depth-slice result and warn with
+`structure_frame_fallback_to_depth_slice`,
+`semantic_depth_vp_quality_gate_failed_fallback_to_legacy_or_depth_slice`, or
+`semantic_depth_vp_projective_anchor_slice_failed_fallback_to_legacy_or_depth_slice` as
+appropriate. Use `--structure-frame-method legacy` to compare against the older
+OpenCV V1 baseline, `semantic-depth-vp` to disable V1 and test only the semantic
+candidate plus depth fallback, and `none`/`--no-structure-frame` only for
+depth-slice ablation.
 
 Structure-frame line evidence is reported in `spatial_frame`,
-`structure_lines_used`, and `structure_lines_rejected`. It is only boundary
-evidence; it must not replace Depth Anything, YOLO, or measurement hints.
-
-For new true structure-line work, do not extend full-image generic line
-selection as the recommended path. The current V2 candidate is the independent
-semantic-depth VP trial:
-
-```text
-SegFormer-B1 ADE20K long-side 1024
--> floor/wall/ceiling soft probabilities
--> depth curvature support
--> person and clutter exclusion mask
--> weighted line fitting
--> shared VP eligibility gate
-```
-
-This trial is recorded in
-`references/semantic_depth_vp_1024_record.md`. It can mark four structure
-boundary rays as `eligible_for_dimensions`, but it is not yet integrated into
-the final `dimensions` calculation. Treat V1 OpenCV structure-frame as a
-baseline/fallback, not as the preferred next research direction.
+`semantic_depth_vp_structure_frame`, `structure_lines_used`, and
+`structure_lines_rejected`. It is only boundary evidence; it must not replace
+Depth Anything, YOLO, or measurement hints. The phase record and ablations are
+in `references/semantic_depth_vp_1024_record.md`.
 
 If a valid `space_height` hint exists, use it as the reported
 `dimensions.height` after calibration succeeds. Preserve the previous image

@@ -296,7 +296,7 @@ def verify_saved_artifacts(run_dir: Path, model_dir: Path, replay: bool) -> Dict
     }
 
 
-def run_layout_validation(image_path: Path, model_dir: Path, output_dir: Path, device: str = "cpu", long_side: int = 512) -> Dict[str, Any]:
+def run_layout_validation(image_path: Path, model_dir: Path, output_dir: Path, device: str = "cpu", long_side: int = 1024) -> Dict[str, Any]:
     if device != "cpu":
         raise ValueError("only_cpu_device_is_supported_for_this_validation")
     if output_dir.exists():
@@ -389,7 +389,7 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--output-dir", required=True)
     parser.add_argument("--model-dir", default=str(DEFAULT_MODEL_DIR))
     parser.add_argument("--device", default="cpu", choices=["cpu"])
-    parser.add_argument("--long-side", type=int, default=512, help="32-aligned SegFormer input long side; aspect ratio is preserved.")
+    parser.add_argument("--long-side", type=int, default=1024, help="32-aligned SegFormer input long side; aspect ratio is preserved.")
     return parser.parse_args()
 
 
