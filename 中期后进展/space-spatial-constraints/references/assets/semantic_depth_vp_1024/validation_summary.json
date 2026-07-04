@@ -1,0 +1,155 @@
+{
+  "schema_version": "semantic_depth_vp_validation_audit.v1",
+  "purpose": "Validate whether 1024 semantic-depth VP structure lines are replayable, geometry-consistent, and not depth-only artifacts.",
+  "conclusion_flags": {
+    "replayable_saved_1024": true,
+    "semantic_depth_1024_strict_four_roles": true,
+    "semantic_only_also_strict_four_roles": true,
+    "depth_only_rejected_by_vp": true,
+    "resolution_1536_rejected_by_vp": true,
+    "resolution_1024_eligible": true
+  },
+  "depth_curvature_stats": {
+    "p50": 0.00065425,
+    "p75": 0.00723377,
+    "p90": 0.03025958,
+    "p99": 0.15009224
+  },
+  "excluded_ratio": 0.17726644,
+  "resolution": {
+    "512": {
+      "native_shape": [
+        128,
+        96
+      ],
+      "counts": {
+        "accepted": 4,
+        "partial": 0
+      },
+      "eligible_for_dimensions": true,
+      "vp": {
+        "accepted": true,
+        "point": [
+          54.977926,
+          77.187357
+        ],
+        "inlier_indices": [
+          0,
+          2,
+          3
+        ],
+        "mean_residual_native_px": 0.086817,
+        "reason": null
+      }
+    },
+    "1024": {
+      "native_shape": [
+        256,
+        192
+      ],
+      "counts": {
+        "accepted": 4,
+        "partial": 0
+      },
+      "eligible_for_dimensions": true,
+      "vp": {
+        "accepted": true,
+        "point": [
+          114.818553,
+          155.576214
+        ],
+        "inlier_indices": [
+          0,
+          1,
+          3
+        ],
+        "mean_residual_native_px": 0.437863,
+        "reason": null
+      }
+    },
+    "1536": {
+      "native_shape": [
+        384,
+        288
+      ],
+      "counts": {
+        "accepted": 0,
+        "partial": 4
+      },
+      "eligible_for_dimensions": false,
+      "vp": {
+        "accepted": false,
+        "point": [
+          -10.622057,
+          204.302151
+        ],
+        "inlier_indices": [
+          0,
+          2
+        ],
+        "mean_residual_native_px": 0.0,
+        "reason": "insufficient_shared_vp_support"
+      }
+    }
+  },
+  "ablation": {
+    "semantic_depth": {
+      "accepted": 4,
+      "strict_four_roles": true,
+      "vp": {
+        "accepted": true,
+        "point": [
+          114.818553,
+          155.576214
+        ],
+        "inlier_indices": [
+          0,
+          1,
+          3
+        ],
+        "mean_residual_native_px": 0.437863,
+        "reason": null
+      }
+    },
+    "semantic_only": {
+      "accepted": 4,
+      "strict_four_roles": true,
+      "vp": {
+        "accepted": true,
+        "point": [
+          115.205203,
+          154.102175
+        ],
+        "inlier_indices": [
+          0,
+          1,
+          3
+        ],
+        "mean_residual_native_px": 0.139225,
+        "reason": null
+      }
+    },
+    "depth_only_negative_control": {
+      "accepted": 0,
+      "strict_four_roles": false,
+      "vp": {
+        "accepted": false,
+        "point": [
+          191.727504,
+          308.262856
+        ],
+        "inlier_indices": [
+          0,
+          3
+        ],
+        "mean_residual_native_px": 0.0,
+        "reason": "insufficient_shared_vp_support"
+      }
+    }
+  },
+  "notes": [
+    "Semantic-only already carries strong layout signal on this airport image; depth should be described as a stabilizer/filter, not the sole source.",
+    "The left floor-wall line is the weakest 1024 line by support score and inlier count; it should be down-weighted for dimension use.",
+    "1536 increases local fragmentation and is correctly rejected by VP eligibility despite finding four raw line hypotheses."
+  ]
+}

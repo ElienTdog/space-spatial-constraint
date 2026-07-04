@@ -108,8 +108,8 @@ Low class diversity is reported as a quality warning instead of an automatic fai
 
 ## 7. Dimension Estimate
 
-By default, run a conservative spatial reference frame stage after calibration
-and before final reporting:
+The current automatic pipeline still contains a conservative V1 spatial
+reference-frame stage after calibration and before final reporting:
 
 ```text
 RGB -> Canny -> HoughLinesP -> depth-filtered line candidates -> anchor-aligned local frame
@@ -135,6 +135,25 @@ explicitly comparing against the older depth-slice-only behavior.
 Structure-frame line evidence is reported in `spatial_frame`,
 `structure_lines_used`, and `structure_lines_rejected`. It is only boundary
 evidence; it must not replace Depth Anything, YOLO, or measurement hints.
+
+For new true structure-line work, do not extend full-image generic line
+selection as the recommended path. The current V2 candidate is the independent
+semantic-depth VP trial:
+
+```text
+SegFormer-B1 ADE20K long-side 1024
+-> floor/wall/ceiling soft probabilities
+-> depth curvature support
+-> person and clutter exclusion mask
+-> weighted line fitting
+-> shared VP eligibility gate
+```
+
+This trial is recorded in
+`references/semantic_depth_vp_1024_record.md`. It can mark four structure
+boundary rays as `eligible_for_dimensions`, but it is not yet integrated into
+the final `dimensions` calculation. Treat V1 OpenCV structure-frame as a
+baseline/fallback, not as the preferred next research direction.
 
 If a valid `space_height` hint exists, use it as the reported
 `dimensions.height` after calibration succeeds. Preserve the previous image

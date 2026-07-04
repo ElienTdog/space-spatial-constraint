@@ -217,6 +217,52 @@ must produce warnings instead of silently changing the result.
 }
 ```
 
+## Experimental Semantic-Depth VP Structure Frame
+
+`semantic_depth_vp_structure_frame` is a planned experimental structure-line
+payload. It is produced by the independent semantic-depth VP trial and must not
+be consumed as final dimensions until the main pipeline explicitly wires it in.
+
+```json
+{
+  "semantic_depth_vp_structure_frame": {
+    "method": "semantic_depth_vp_fitted",
+    "default_long_side": 1024,
+    "eligible_for_dimensions": true,
+    "vanishing_point": {
+      "accepted": true,
+      "point_native": [114.818553, 155.576214],
+      "mean_residual_native_px": 0.437863
+    },
+    "lines": [
+      {
+        "id": "left_ceiling_wall",
+        "side": "left",
+        "boundary_kind": "ceiling_wall",
+        "boundary_material": "opaque_wall",
+        "status": "accepted",
+        "image_endpoints": [[65.86115, 2156.53026], [1429.22104, 2386.39617]],
+        "observed_segments": [],
+        "inferred_segments": [],
+        "evidence": {
+          "semantic_depth_support_score": 35.880321,
+          "inlier_count": 341,
+          "glass_support_ratio": 0.044068,
+          "vp_constrained": true
+        }
+      }
+    ],
+    "warnings": []
+  }
+}
+```
+
+Eligibility requires all four `left/right × ceiling_wall/floor_wall` lines to
+be accepted and a shared VP to be accepted. Future dimension consumers should
+still apply stricter per-line quality thresholds; the current 1024 validation
+shows `left_floor_wall` is the weakest boundary and should not be treated as
+equally reliable by default.
+
 ## Failure Behavior
 
 On failure, the output still includes a valid JSON object with:

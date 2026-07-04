@@ -92,6 +92,9 @@ ablation or regression comparison.
 Before integrating semantic layout into the measurement path, validate spatial
 surfaces independently with the locally pinned SegFormer-B1 ADE20K checkpoint.
 This validation does not run Depth Anything, YOLO, calibration, or dimensions.
+For the current airport-image structure-line work, use `--long-side 1024`.
+Lower resolution is coarser, while 1536 has been observed to overfit local
+texture and should be treated as a rejection/ablation case, not the default.
 
 Install the Python 3.9-compatible dependency, explicitly download the approved
 model once, then run only from the local model directory:
@@ -104,6 +107,7 @@ python3 scripts/semantic_layout_runner.py \
   --image ../test_cases/用户附件.png \
   --model-dir ../models/segformer-b1-ade20k \
   --output-dir ../test_cases/segformer_b1_surface_validation \
+  --long-side 1024 \
   --device cpu
 python3 scripts/verify_semantic_layout_run.py \
   --run-dir ../test_cases/segformer_b1_surface_validation \
@@ -114,6 +118,35 @@ The runner is offline after download and publishes a successful run only after
 an independent local replay reproduces the saved raw logits. Inspect
 `semantic_layout.failure.json` when a run fails; do not treat an overlay without
 `artifact_manifest.json` and a passing verifier as real model evidence.
+
+## Semantic-Depth VP Structure-Line Trial
+
+The current preferred structure-line research direction is the independent
+`semantic_depth_vp_fitter.py` trial, not full-image generic LSD/Hough line
+selection. It combines SegFormer soft floor/wall/ceiling probabilities, depth
+curvature, person/clutter exclusion, weighted line fitting, and a shared
+vanishing-point gate. It is evidence for the next integration step only; it is
+not yet wired into final `dimensions`.
+
+Use the 1024 SegFormer replay artifact by default:
+
+```bash
+python3 scripts/semantic_depth_vp_fitter.py \
+  --image ../test_cases/用户附件.png \
+  --semantic-run-dir ../test_cases/segformer_b1_1024_aspect_validation \
+  --depth ../test_cases/IMG_3346_skill_run/depth/用户附件_depth_raw.npy \
+  --person-references ../test_cases/IMG_3346_skill_run/refs/references_people_4_diagnostic.json \
+  --output-dir ../test_cases/semantic_depth_vp_fit_1024
+python3 scripts/semantic_depth_vp_fitter.py \
+  --image ../test_cases/用户附件.png \
+  --semantic-run-dir ../test_cases/segformer_b1_1024_aspect_validation \
+  --depth ../test_cases/IMG_3346_skill_run/depth/用户附件_depth_raw.npy \
+  --person-references ../test_cases/IMG_3346_skill_run/refs/references_people_4_diagnostic.json \
+  --verify-run ../test_cases/semantic_depth_vp_fit_1024
+```
+
+See [references/semantic_depth_vp_1024_record.md](references/semantic_depth_vp_1024_record.md)
+for the phase record, ablations, and limitations.
 
 ## Anchor Rules
 

@@ -1,0 +1,7 @@
+# Install these only in the isolated DeepLSD environment, not the existing pipeline runtime.
+omegaconf==2.3.0
+kornia==0.7.4
+scikit-image==0.22.0
+tqdm==4.67.1
+ninja==1.11.1.4
+cmake==3.30.5
