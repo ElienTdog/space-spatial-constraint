@@ -13,6 +13,7 @@ Then inspect the current repo state and relevant source files before acting. Do 
 Key project rules:
 
 - Treat model evidence as the proof standard. A successful run requires real artifacts, not a plausible narrative.
+- All execution data, test results, metrics, artifact counts, and conclusions must come from actual commands or files. If something was not run or cannot be verified, say so explicitly.
 - Do not fake Depth Anything, YOLO, semantic segmentation, structure-line, or calibration results.
 - If a model or pipeline step fails, report the exact failing stage and error.
 - The user's "空间切面" means the person-anchored 3D spatial cross-section described in `project_memory/core_memory.md`, not a generic 2D rectangle.
