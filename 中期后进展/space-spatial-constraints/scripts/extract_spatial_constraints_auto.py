@@ -96,6 +96,9 @@ def run_semantic_depth_vp_stage(
         "semantic_depth_vp_dir": str(semantic_vp_dir),
         "semantic_depth_vp_lines": str(semantic_vp_dir / "semantic_depth_vp_lines.json"),
         "semantic_depth_vp_report": str(semantic_vp_dir / "semantic_depth_vp_report.json"),
+        "semantic_depth_vp_refinement_dir": str(semantic_vp_dir / "refinement"),
+        "semantic_depth_vp_final_overview": str(semantic_vp_dir / "final_spatial_overview.png"),
+        "semantic_depth_vp_final_overview_json": str(semantic_vp_dir / "final_spatial_overview.json"),
         "semantic_depth_vp_projective_anchor_slice": str(anchor_slice_overlay),
         "semantic_depth_vp_projective_anchor_slice_extended": str(anchor_slice_overlay.with_name(f"{anchor_slice_overlay.stem}.extended{anchor_slice_overlay.suffix}")),
     })
@@ -135,6 +138,8 @@ def run_semantic_depth_vp_stage(
             person_references=references_path,
             output_dir=semantic_vp_dir,
             model_dir=model_dir,
+            structure_refinement_loop=bool(args.structure_refinement_loop),
+            refinement_max_iterations=int(args.refinement_max_iterations),
         )
         lines = read_semantic_json(semantic_vp_dir / "semantic_depth_vp_lines.json").get("lines", [])
         metric_depth = calibrated_metric_depth(depth_path, calibration)
@@ -163,6 +168,7 @@ def run_semantic_depth_vp_stage(
             "vanishing_point": vp_report.get("vanishing_point"),
             "counts": vp_report.get("counts"),
             "quality_gate": vp_report.get("quality_gate"),
+            "refinement": vp_report.get("refinement"),
             "eligible_for_dimensions": bool(vp_report.get("eligible_for_dimensions")),
             "warnings": vp_report.get("warnings", []),
             "lines": lines,
@@ -370,6 +376,8 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--structure-line-min-length-ratio", type=float, default=0.06)
     parser.add_argument("--semantic-model-dir", default=str(DEFAULT_SEMANTIC_MODEL_DIR))
     parser.add_argument("--semantic-long-side", type=int, default=1024)
+    parser.add_argument("--structure-refinement-loop", action="store_true", help="Retry failed semantic structure roles with local evidence; disabled by default.")
+    parser.add_argument("--refinement-max-iterations", type=int, default=3)
     parser.add_argument("--slice-anchor-name", default=None, help="Optional reference name, e.g. yolo_person_5, for the projective person-anchor slice.")
     return parser.parse_args()
 

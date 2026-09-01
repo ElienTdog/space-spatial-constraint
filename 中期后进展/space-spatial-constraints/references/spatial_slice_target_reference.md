@@ -11,8 +11,9 @@
   左右墙/立面边界，以及走廊或大厅的主消失方向。
 - **绿色**：YOLO 检出的 person bbox。其 `bottom-center` 代表人物与地面的接触位置，
   是局部空间定位锚点。
-- **蓝色**：经过该人物位置的三维空间横截面投影。它的左右边是该深度的左右空间边界，
-  上下边是 ceiling 与 floor；最终在此截面上估计宽、高及可见深度。
+- **蓝色**：经过该人物位置的三维空间横截面。在用户设定的“相机朝向与空间主方向
+  对齐”情形下，展示层应拟合为标准矩形；左右边是该深度的左右空间边界，上下边是
+  ceiling 与 floor。原始投影四边形须作为审计证据保留，不能因矩形化而被覆盖。
 
 ## 不可改变的目标链路
 
@@ -39,6 +40,8 @@ DeepLSD 不是全图无约束找线的主判断器：每次 V2 运行都应当**
 4. `person_anchor_slice.png`：绿色 person anchor 与蓝色切面。
 5. `spatial_surfaces_projection.png`：切面同 floor/ceiling/left_wall/right_wall 的交点。
 6. `spatial_constraints.json`：每个端点的来源、置信度、warning 和 fallback reason。
+7. `vertical_spatial_slice.rectified.png`：由原始投影四边形经单应变换得到的正视切片；
+   必须同时记录矩形拟合状态，只有两侧 ceiling 证据一致时才可用于强尺寸估计。
 
 当前 OpenCV Structure Frame V1 只是历史基线：它能生成线段候选，但尚不能满足图中红线
 的语义要求。任何 V2 实现都应以本页图示和上述证据要求为准。

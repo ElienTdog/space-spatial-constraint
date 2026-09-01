@@ -113,6 +113,10 @@ This validation does not run Depth Anything, YOLO, calibration, or dimensions.
 For the current airport-image structure-line work, use `--long-side 1024`.
 Lower resolution is coarser, while 1536 has been observed to overfit local
 texture and should be treated as a rejection/ablation case, not the default.
+Increasing `--long-side` is therefore an ablation, not an automatic upgrade:
+keep the higher-resolution result only when its native semantic contact trace
+is more coherent and its final structure/slice residuals improve over the
+baseline. More boundary pixels alone are not evidence of a better spatial line.
 
 Install the Python 3.9-compatible dependency, explicitly download the approved
 model once, then run only from the local model directory:
@@ -165,6 +169,48 @@ See [references/semantic_depth_vp_1024_record.md](references/semantic_depth_vp_1
 for the phase record, ablations, and limitations. Read the generated
 `semantic_depth_vp_structure_frame.quality_gate` before trusting any
 line-guided width.
+
+### Autonomous Structure And Slice Refinement
+
+For every semantic-depth VP run, the agent must treat the original image, the
+semantic mask, the fitted structure lines, and the blue person-anchored slice
+as one evidence loop. A plausible-looking line or rectangle is not sufficient.
+
+1. Inspect the original image beside the native-resolution semantic mask before
+   accepting a candidate. First identify which visible wall/ceiling/floor region
+   is the intended spatial side; do not assume that every `wall-floor` contact
+   is a room boundary.
+2. Fit wall-ceiling candidates from the exact semantic contact band. For a
+   floor-wall boundary interrupted by people, chairs, counters, or glazing,
+   trace the wall lower envelope and floor upper envelope through short
+   occlusions, then keep only its coherent run. Do not replace it with a
+   generic RGB/Hough edge.
+3. Couple each floor-wall search to the corresponding ceiling-wall line: use the
+   ceiling line's inner endpoint to define the adjacent side search window. This
+   prevents a central counter or distant partition from winning merely because
+   it has more support pixels.
+4. Check side visibility after fitting. A claimed left/right floor boundary must
+   have inlier support in its matching outer image band. A central-only contact
+   must be recorded as `boundary_not_observed_in_expected_side_region` and
+   rendered as a local diagnostic, not presented as confirmed structure.
+5. Keep all candidate points, rejected points, search windows, semantic contrast,
+   VP residual, side-visibility result, and replacement decisions in the run
+   artifact. When evidence remains weak, publish `best_available_estimate` with
+   its warnings rather than inventing measurement-grade dimensions.
+6. Treat the blue slice as a diagnostic constraint, not a decoration. Evaluate
+   its anchor alternatives, in-image corners, left/right height disagreement,
+   structure-line extrapolation, and containment of the selected ground anchor.
+   For an aligned-view display, fit the blue rectangle jointly against all four
+   lines with semantic evidence weights; never flatten it by blindly averaging
+   two unreliable heights. Persist the per-line pixel residuals.
+7. If a blue slice exposes a large residual, return to the failed boundary role
+   and retry only that role's local semantic evidence. Do not silently keep the
+   old line, and do not use the displayed rectangle for metric dimensions unless
+   the underlying line evidence passes independently.
+
+The fitted output must always identify whether a boundary is observed,
+occlusion-bridged, or display-only inferred. The visual overlay and JSON must
+agree about that status.
 
 ## Anchor Rules
 
