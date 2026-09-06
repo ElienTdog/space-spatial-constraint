@@ -15,7 +15,10 @@ import numpy as np
 
 
 DEFAULT_DEPTH_ANYTHING_ROOT = Path(
-    "/Users/bytedance/Documents/毕业设计中后期/中期后进展/Depth-Anything-V2-main"
+    os.environ.get(
+        "SPATIAL_DEPTH_ANYTHING_ROOT",
+        Path(__file__).resolve().parents[2] / "Depth-Anything-V2-main",
+    )
 )
 
 
@@ -152,7 +155,16 @@ def run_depth_anything(
     model = load_model(root, encoder)
 
     with torch.no_grad():
-        depth = model.infer_image(image, input_size)
+        tensor, (height, width) = model.image2tensor(image, input_size)
+        tensor = tensor.to("cpu")
+        depth_tensor = model.forward(tensor)
+        depth_tensor = torch.nn.functional.interpolate(
+            depth_tensor[:, None],
+            (height, width),
+            mode="bilinear",
+            align_corners=True,
+        )[0, 0]
+        depth = depth_tensor.cpu().numpy()
 
     expected_shape = image.shape[:2]
     if depth.shape != expected_shape:

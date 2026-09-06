@@ -1,0 +1,271 @@
+{
+  "anchor_assessments": [
+    {
+      "assessment_id": "airport-person-01",
+      "bbox_normalized": null,
+      "confidence": 0.94,
+      "decision": "rejected",
+      "dimension_prior": null,
+      "evidence_anchor_id": "view-01-anchor-001",
+      "image_id": "view-01",
+      "object_class": "person",
+      "reasons": [
+        "person_is_only_about_30_pixels_tall",
+        "age_height_and_pose_are_not_resolvable",
+        "fixed_1_70m_prior_not_reliable"
+      ]
+    },
+    {
+      "assessment_id": "airport-person-02",
+      "bbox_normalized": null,
+      "confidence": 0.93,
+      "decision": "rejected",
+      "dimension_prior": null,
+      "evidence_anchor_id": "view-01-anchor-002",
+      "image_id": "view-01",
+      "object_class": "person",
+      "reasons": [
+        "person_is_only_about_30_pixels_tall",
+        "age_height_and_pose_are_not_resolvable",
+        "fixed_1_70m_prior_not_reliable"
+      ]
+    },
+    {
+      "assessment_id": "airport-moving-walkway-handrail-01",
+      "bbox_normalized": [
+        0.05,
+        0.58,
+        0.39,
+        0.79
+      ],
+      "confidence": 0.61,
+      "decision": "proposed",
+      "dimension_prior": {
+        "kind": "height",
+        "maximum": 1.1,
+        "minimum": 0.85,
+        "source": "vlm_prior",
+        "unit": "meter"
+      },
+      "evidence_anchor_id": null,
+      "image_id": "view-01",
+      "object_class": "moving_walkway_handrail",
+      "reasons": [
+        "moving_walkway_handrail_is_clearly_visible",
+        "dimension_is_population_prior_not_measurement"
+      ]
+    }
+  ],
+  "artifact_id": "sha256:98c957ab71b0d57bd37f78903d5db206bdc163236eb065412d57d9f688fb3e3b",
+  "camera_assessments": [
+    {
+      "confidence": 0.52,
+      "image_id": "view-01",
+      "preferred_camera_hypothesis_id": "view-01-camera-assumed-fov",
+      "reasons": [
+        "single_view_does_not_justify_overriding_the_central_65_degree_candidate"
+      ]
+    }
+  ],
+  "confidence": 0.74,
+  "evidence_bindings": {
+    "camera": "sha256:99c441ff6efa27f45558df9e8f7ad8df71c79f9d09770a0003972bc8536f1c48",
+    "capture": "sha256:6356c870529627a11cfc9257cd523424dc23328e7fda45712f3dad7f88424104",
+    "depth": "sha256:43e65a6aab87f185deceb45134aeadb1dad83e13a179c377df7203481c190300",
+    "lines": "sha256:276a97177b3168dc6668f46702820bdcb84e9abc327d21495bcd0e0204f564b8",
+    "planes": "sha256:601911ca1044b1a400f001f016634a4dea85808332bba4744fa001e3094948d1",
+    "scale_anchors": "sha256:70bdea010ef02010528d11854a24d5f545bdc5567f87b2894e9531ed17997e7e",
+    "seeds": "sha256:a36e3f1ec979b4c2ec910fd5cba4654fc2dcc1e7b47b761756c8f56514837c55",
+    "semantic_surfaces": "sha256:8444a8af42516eb56d4e625c6716905bd0debe4620ba7f9d82179b2c535bbfbf",
+    "topology": "sha256:e6ced1a1974766bc9681bb4d216ef4bc60ea3771c950656205578b79f3c4f62b",
+    "vanishing_frame": "sha256:b6ae5f41b762c0703cba888ae238b15cdc84fa757c3bc9061264c9e0021d334b"
+  },
+  "failure_reasons": [],
+  "input_images": [
+    {
+      "image_id": "view-01",
+      "sha256": "fce61f0a6f2a27af8f38f66b4004fc9ea9c995a3ed5c0b277773ac4c8e06b3b0"
+    }
+  ],
+  "input_set_digest": "71b8fa2a4b1faa53534c2ad6a321a62b0e2f3f0e0a1fcb4cb799b8f8072907f3",
+  "inspection_artifact_id": "sha256:e3e02c915546efe315628af634d7bfcf5b192341498fb44596b39d23a0bdc68c",
+  "inspection_manifest_id": "sha256:3a200ebd8988808579dcd281b9ad15e112c22e1e6621cd3084b51ebd1236d125",
+  "missing_observations": [
+    "absolute_scale",
+    "cross_view_parallax",
+    "full_room_depth_endpoint",
+    "relative_width",
+    "reliable_camera_intrinsics"
+  ],
+  "producer": {
+    "engine": "multimodal-foundation-model",
+    "engine_version": "unavailable",
+    "model_id": "unavailable",
+    "model_revision": null
+  },
+  "recommended_pipeline": {
+    "pipeline_id": "P0",
+    "reasons": [
+      "single_view",
+      "camera_intrinsics_are_assumed",
+      "detected_people_are_too_small_for_reliable_scale",
+      "no_verified_metric_anchor"
+    ]
+  },
+  "request_id": "20260902-0000-4000-8000-000000000001",
+  "scene_assessment": {
+    "confidence": 0.91,
+    "layout_type": "open_corridor",
+    "reasons": [
+      "longitudinal_convergence",
+      "continuous_floor_and_ceiling",
+      "glazed_left_boundary_and_columned_right_boundary"
+    ],
+    "scene_type": "airport_concourse"
+  },
+  "schema_version": "model_spatial_assessment.v1",
+  "status": "partial",
+  "structural_line_hints": [
+    {
+      "confidence": 0.88,
+      "hint_id": "airport-left-ceiling-wall",
+      "image_id": "view-01",
+      "reasons": [
+        "semantic_surface_contact",
+        "longitudinal_convergence"
+      ],
+      "role": "ceiling_wall",
+      "segment_normalized": [
+        [
+          0.32824971,
+          0.48551088
+        ],
+        [
+          0.43095984,
+          0.59132278
+        ]
+      ],
+      "side": "left",
+      "source_line_id": "view-01-semantic-left_ceiling_wall"
+    },
+    {
+      "confidence": 0.86,
+      "hint_id": "airport-right-ceiling-wall",
+      "image_id": "view-01",
+      "reasons": [
+        "semantic_surface_contact",
+        "longitudinal_convergence"
+      ],
+      "role": "ceiling_wall",
+      "segment_normalized": [
+        [
+          0.91305035,
+          0.42016579
+        ],
+        [
+          0.59386263,
+          0.64083735
+        ]
+      ],
+      "side": "right",
+      "source_line_id": "view-01-semantic-right_ceiling_wall"
+    },
+    {
+      "confidence": 0.84,
+      "hint_id": "airport-left-floor-wall",
+      "image_id": "view-01",
+      "reasons": [
+        "semantic_surface_contact",
+        "longitudinal_convergence"
+      ],
+      "role": "floor_wall",
+      "segment_normalized": [
+        [
+          0.47518187,
+          0.69664559
+        ],
+        [
+          0.28584881,
+          0.72809057
+        ]
+      ],
+      "side": "left",
+      "source_line_id": "view-01-semantic-left_floor_wall"
+    },
+    {
+      "confidence": 0.85,
+      "hint_id": "airport-right-floor-wall",
+      "image_id": "view-01",
+      "reasons": [
+        "semantic_surface_contact",
+        "longitudinal_convergence"
+      ],
+      "role": "floor_wall",
+      "segment_normalized": [
+        [
+          0.6100288,
+          0.70160901
+        ],
+        [
+          0.7647064,
+          0.72577208
+        ]
+      ],
+      "side": "right",
+      "source_line_id": "view-01-semantic-right_floor_wall"
+    }
+  ],
+  "surface_role_assessments": [
+    {
+      "confidence": 0.94,
+      "decision": "accepted",
+      "image_id": "view-01",
+      "reasons": [
+        "large_lower_connected_region",
+        "perspective_consistent_with_walkable_floor"
+      ],
+      "region_normalized": [
+        0.0,
+        0.52,
+        1.0,
+        1.0
+      ],
+      "surface_role": "floor"
+    },
+    {
+      "confidence": 0.9,
+      "decision": "accepted",
+      "image_id": "view-01",
+      "reasons": [
+        "large_upper_connected_region",
+        "repeated_ceiling_lights_and_panels"
+      ],
+      "region_normalized": [
+        0.0,
+        0.0,
+        1.0,
+        0.66
+      ],
+      "surface_role": "ceiling"
+    },
+    {
+      "confidence": 0.83,
+      "decision": "accepted",
+      "image_id": "view-01",
+      "reasons": [
+        "left_glazing_and_right_column_wall_system_define_lateral_boundaries"
+      ],
+      "region_normalized": [
+        0.0,
+        0.38,
+        1.0,
+        0.8
+      ],
+      "surface_role": "wall_or_glass"
+    }
+  ],
+  "warnings": [
+    "model_identity_unavailable",
+    "single_view_semantic_assessment"
+  ]
+}

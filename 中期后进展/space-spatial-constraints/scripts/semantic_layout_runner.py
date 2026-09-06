@@ -26,7 +26,12 @@ STRUCTURAL_LABELS = {
     "ceiling": 5,
     "glass": 147,
 }
-DEFAULT_MODEL_DIR = Path(__file__).resolve().parents[2] / "models" / "segformer-b1-ade20k"
+DEFAULT_MODEL_DIR = Path(
+    os.environ.get(
+        "SPATIAL_SEMANTIC_MODEL_DIR",
+        Path(__file__).resolve().parents[2] / "models" / "segformer-b1-ade20k",
+    )
+)
 
 
 def utc_now() -> str:

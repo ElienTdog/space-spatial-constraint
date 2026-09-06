@@ -1,0 +1,23 @@
+{
+  "schema_version": "spatial_acquisition_validation_summary.v1",
+  "input_image_sha256": "fce61f0a6f2a27af8f38f66b4004fc9ea9c995a3ed5c0b277773ac4c8e06b3b0",
+  "source_tree_digest": "0d41e6ddd743e6e1bd92a62f5724ef92c2b24830e22b8f9642d0d61e2affe10",
+  "full_bundle_runtime_path": "/tmp/airport_single_view_v1",
+  "manifest_id": "sha256:3222ab1f143285eed2e70682a26b7eb62bd67deebf5e9dc3cdac140d923300ed",
+  "manifest_file_sha256": "f282b0686828f371276786f2282a83b1f969ed12ca945289dd3aae16d5d61842",
+  "quality_report_sha256": "a196cdcf694032464c09f38551b389364ac2ebc9cfc44fb4501bf2a0ae882985",
+  "plane_evidence_sha256": "4e7093ed0aa50147c6769fb74202cd3a6d27dfde3f2a532545d2d5d1c11b9990",
+  "reconstruction_seeds_sha256": "1eeec68f297f121962164871d135b189bc7dcd4d3856f988866a481bbde24ce0",
+  "bundle_status": "partial",
+  "estimate_class": "view-conditioned estimate",
+  "model_class": "EstimateOnly",
+  "record_count": 11,
+  "file_count": 58,
+  "byte_count": 44253370,
+  "independent_bundle_validation": "passed",
+  "cache_replay_manifest_identity": "matched",
+  "published_absolute_path_match_count": 0,
+  "unit_test_count": 108,
+  "unit_test_status": "passed",
+  "real_multiview_accuracy": "unavailable"
+}

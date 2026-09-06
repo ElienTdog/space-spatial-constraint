@@ -1,0 +1,13 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "spatial_acquisition_quality_report.v1",
+  "type": "object",
+  "required": ["schema_version", "artifact_id", "request_id", "input_images", "status", "confidence", "producer", "overall_status", "estimate_class", "capabilities", "gates", "dimension_eligibility", "recommended_downstream_action", "warnings", "failure_reasons"],
+  "properties": {
+    "schema_version": {"const": "spatial_acquisition_quality_report.v1"},
+    "overall_status": {"enum": ["passed", "partial", "unavailable"]},
+    "recommended_downstream_action": {"enum": ["use_as_strong_prior", "use_as_soft_prior", "request_measurement", "request_additional_view", "do_not_model"]},
+    "capabilities": {"type": "object"},
+    "gates": {"type": "object"}
+  }
+}

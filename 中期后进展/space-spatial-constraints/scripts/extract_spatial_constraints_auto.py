@@ -62,6 +62,19 @@ def add_warning(result: Dict[str, Any], warning: str) -> None:
         warnings.append(warning)
 
 
+def clear_non_positive_dimensions(result: Dict[str, Any]) -> None:
+    dimensions = result.get("dimensions")
+    confidence = result.get("confidence")
+    if not isinstance(dimensions, dict) or not isinstance(confidence, dict):
+        return
+    for name in ("width", "height", "visible_depth"):
+        value = dimensions.get(name)
+        if value is not None and float(value) <= 0.0:
+            dimensions[name] = None
+            confidence[name] = 0.0
+            add_warning(result, f"{name}_unavailable_non_positive_estimate")
+
+
 def reset_generated_dir(path: Path, output_root: Path) -> None:
     if not path.exists():
         return
@@ -142,9 +155,15 @@ def run_semantic_depth_vp_stage(
             refinement_max_iterations=int(args.refinement_max_iterations),
         )
         lines = read_semantic_json(semantic_vp_dir / "semantic_depth_vp_lines.json").get("lines", [])
+        overview = read_semantic_json(semantic_vp_dir / "final_spatial_overview.json")
         metric_depth = calibrated_metric_depth(depth_path, calibration)
         slice_frame = None
-        if vp_report.get("eligible_for_dimensions"):
+        semantic_eligible = bool(
+            vp_report.get("eligible_for_dimensions")
+            and overview.get("status") == "accepted_for_dimensions"
+            and not overview.get("best_available")
+        )
+        if semantic_eligible:
             slice_frame = build_anchor_slice_frame(
                 image_path=image_path,
                 lines=lines,
@@ -156,6 +175,8 @@ def run_semantic_depth_vp_stage(
                 slice_anchor_name=args.slice_anchor_name,
             )
         else:
+            if overview.get("best_available"):
+                add_warning(result, "semantic_depth_vp_best_available_is_diagnostic_only")
             add_warning(result, "semantic_depth_vp_quality_gate_failed_fallback_to_legacy_or_depth_slice")
 
         semantic_frame.update({
@@ -169,7 +190,7 @@ def run_semantic_depth_vp_stage(
             "counts": vp_report.get("counts"),
             "quality_gate": vp_report.get("quality_gate"),
             "refinement": vp_report.get("refinement"),
-            "eligible_for_dimensions": bool(vp_report.get("eligible_for_dimensions")),
+            "eligible_for_dimensions": semantic_eligible,
             "warnings": vp_report.get("warnings", []),
             "lines": lines,
             "anchor_slice": slice_frame,
@@ -189,7 +210,7 @@ def run_semantic_depth_vp_stage(
             result.setdefault("confidence", {})["width"] = semantic_width_confidence
             for warning in slice_frame.get("warnings", []):
                 add_warning(result, warning)
-        elif vp_report.get("eligible_for_dimensions"):
+        elif semantic_eligible:
             semantic_frame["failure_reasons"] = (slice_frame or {}).get("failure_reasons", ["semantic_depth_vp_projective_anchor_slice_failed"])
             add_warning(result, "semantic_depth_vp_projective_anchor_slice_failed_fallback_to_legacy_or_depth_slice")
 
@@ -199,6 +220,7 @@ def run_semantic_depth_vp_stage(
         result["semantic_depth_vp_structure_frame"] = semantic_frame
         add_warning(result, "semantic_depth_vp_stage_failed_fallback_to_legacy_or_depth_slice")
 
+    clear_non_positive_dimensions(result)
     result["manual_review_needed"] = bool(result.get("warnings") or not result.get("success"))
     return result
 
@@ -332,6 +354,7 @@ def run_auto_pipeline(args: argparse.Namespace) -> Dict[str, Any]:
             results_dir=results_dir,
         )
 
+    clear_non_positive_dimensions(result)
     save_json(constraints_path, result)
     return result
 

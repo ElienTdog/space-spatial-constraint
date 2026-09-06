@@ -1,0 +1,74 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "model_spatial_assessment.v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "artifact_id",
+    "request_id",
+    "input_images",
+    "input_set_digest",
+    "status",
+    "confidence",
+    "producer",
+    "inspection_manifest_id",
+    "inspection_artifact_id",
+    "evidence_bindings",
+    "scene_assessment",
+    "anchor_assessments",
+    "surface_role_assessments",
+    "structural_line_hints",
+    "camera_assessments",
+    "missing_observations",
+    "recommended_pipeline",
+    "warnings",
+    "failure_reasons"
+  ],
+  "properties": {
+    "schema_version": {"const": "model_spatial_assessment.v1"},
+    "artifact_id": {
+      "type": "string",
+      "pattern": "^sha256:[0-9a-f]{64}$"
+    },
+    "request_id": {"type": "string"},
+    "input_images": {"type": "array", "minItems": 1, "maxItems": 5},
+    "input_set_digest": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "status": {"enum": ["passed", "partial", "unavailable"]},
+    "confidence": {"type": ["number", "null"], "minimum": 0, "maximum": 1},
+    "producer": {"type": "object"},
+    "inspection_manifest_id": {
+      "type": "string",
+      "pattern": "^sha256:[0-9a-f]{64}$"
+    },
+    "inspection_artifact_id": {
+      "type": "string",
+      "pattern": "^sha256:[0-9a-f]{64}$"
+    },
+    "evidence_bindings": {"type": "object"},
+    "scene_assessment": {
+      "type": "object",
+      "required": ["scene_type", "layout_type", "confidence", "reasons"]
+    },
+    "anchor_assessments": {"type": "array"},
+    "surface_role_assessments": {"type": "array"},
+    "structural_line_hints": {"type": "array"},
+    "camera_assessments": {"type": "array"},
+    "missing_observations": {
+      "type": "array",
+      "items": {"type": "string"}
+    },
+    "recommended_pipeline": {
+      "type": "object",
+      "required": ["pipeline_id", "reasons"],
+      "properties": {
+        "pipeline_id": {"enum": ["P0", "P1", "P2", "P3", "P4"]}
+      }
+    },
+    "warnings": {"type": "array", "items": {"type": "string"}},
+    "failure_reasons": {"type": "array", "items": {"type": "string"}}
+  }
+}

@@ -1,0 +1,46 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "spatial_pipeline_route.v1",
+  "type": "object",
+  "additionalProperties": true,
+  "required": [
+    "schema_version",
+    "artifact_id",
+    "request_id",
+    "input_images",
+    "status",
+    "confidence",
+    "producer",
+    "observability_report_id",
+    "selected_pipeline",
+    "pipeline_evaluations",
+    "recommended_additional_inputs",
+    "llm_policy",
+    "model_assessment",
+    "warnings",
+    "failure_reasons"
+  ],
+  "properties": {
+    "schema_version": {"const": "spatial_pipeline_route.v1"},
+    "status": {"enum": ["passed", "partial", "unavailable"]},
+    "selected_pipeline": {
+      "type": "object",
+      "required": [
+        "pipeline_id",
+        "name",
+        "metric_output_allowed",
+        "seed_policy",
+        "camera_hypothesis_ids",
+        "recommended_search_radius_ratio"
+      ],
+      "properties": {
+        "pipeline_id": {"enum": ["P0", "P1", "P2", "P3", "P4"]}
+      }
+    },
+    "pipeline_evaluations": {
+      "type": "array",
+      "minItems": 5,
+      "maxItems": 5
+    }
+  }
+}

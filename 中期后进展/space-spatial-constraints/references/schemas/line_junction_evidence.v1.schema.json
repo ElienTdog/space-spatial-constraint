@@ -1,0 +1,12 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "line_junction_evidence.v1",
+  "type": "object",
+  "required": ["schema_version", "artifact_id", "request_id", "input_images", "status", "confidence", "producer", "coordinate_system", "lines", "junctions", "warnings", "failure_reasons"],
+  "properties": {
+    "schema_version": {"const": "line_junction_evidence.v1"},
+    "status": {"enum": ["passed", "partial", "unavailable"]},
+    "lines": {"type": "array"},
+    "junctions": {"type": "array"}
+  }
+}

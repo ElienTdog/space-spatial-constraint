@@ -1,0 +1,18 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "reconstruction_seed.v1",
+  "type": "object",
+  "required": ["schema_version", "artifact_id", "request_id", "input_images", "status", "confidence", "producer", "estimate_class", "model_class", "relative_geometry", "metric_hypotheses", "seeds", "selected_pipeline", "pipeline_route_id", "warnings", "failure_reasons"],
+  "properties": {
+    "schema_version": {"const": "reconstruction_seed.v1"},
+    "status": {"enum": ["passed", "partial", "unavailable"]},
+    "estimate_class": {"const": "view-conditioned estimate"},
+    "model_class": {"enum": ["EstimateOnly", "DimensionedModel"]},
+    "selected_pipeline": {"enum": ["P0", "P1", "P2", "P3", "P4"]},
+    "pipeline_route_id": {
+      "type": ["string", "null"],
+      "pattern": "^sha256:[0-9a-f]{64}$"
+    },
+    "seeds": {"type": "array", "maxItems": 3}
+  }
+}

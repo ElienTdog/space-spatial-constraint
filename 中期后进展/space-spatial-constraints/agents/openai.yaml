@@ -1,4 +1,4 @@
 interface:
   display_name: "Spatial Constraints"
-  short_description: "Extract spatial constraints from image depth anchors"
-  default_prompt: "Use $space-spatial-constraints to extract spatial constraints from an indoor image, relative depth map, and anchor references."
+  short_description: "Acquire auditable single or multi-view spatial evidence"
+  default_prompt: "Use $space-spatial-constraints with spatial-acquire inspect, review the original images together with the algorithmic evidence, emit model_spatial_assessment.v1, then run spatial-acquire solve. The Skill does not call a model API: use your current multimodal capability to assess anchor suitability, scene and surface roles, structural-line search hints, and existing camera candidates without inventing measurements. Verify semantic_feedback_recomputation.v1, observability_report.v1, and the P0-P4 pipeline route before consuming layout-linked reconstruction seeds. Keep observations, vlm_prior inferences, defaults, and reliability separate; never override hard gates or present weak monocular scale as surveyed dimensions."

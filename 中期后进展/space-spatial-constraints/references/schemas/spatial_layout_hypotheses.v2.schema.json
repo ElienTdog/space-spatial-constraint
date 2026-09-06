@@ -1,0 +1,51 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "spatial_layout_hypotheses.v2",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "artifact_id",
+    "request_id",
+    "input_images",
+    "status",
+    "confidence",
+    "producer",
+    "geometry_type",
+    "coordinate_system",
+    "unit",
+    "plane_nodes",
+    "intersection_edges",
+    "floor_polygon_candidates",
+    "open_boundaries",
+    "visibility_frustums",
+    "hypotheses",
+    "quality_gates",
+    "warnings",
+    "failure_reasons"
+  ],
+  "properties": {
+    "schema_version": {"const": "spatial_layout_hypotheses.v2"},
+    "status": {"enum": ["passed", "partial", "unavailable"]},
+    "geometry_type": {
+      "enum": [
+        "rectangular_box",
+        "corridor",
+        "l_shaped",
+        "polygonal_piecewise_planar",
+        "open_partial",
+        "non_manhattan",
+        "unsupported_curved_geometry",
+        "unavailable"
+      ]
+    },
+    "coordinate_system": {"const": "acquisition_frame"},
+    "unit": {"enum": ["relative", "meter"]},
+    "plane_nodes": {"type": "array"},
+    "intersection_edges": {"type": "array"},
+    "floor_polygon_candidates": {"type": "array"},
+    "open_boundaries": {"type": "array"},
+    "visibility_frustums": {"type": "array"},
+    "hypotheses": {"type": "array", "maxItems": 3},
+    "quality_gates": {"type": "object"}
+  }
+}

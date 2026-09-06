@@ -1,0 +1,13 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "scale_anchor_evidence.v1",
+  "type": "object",
+  "required": ["schema_version", "artifact_id", "request_id", "input_images", "status", "confidence", "producer", "strongest_scale_level", "metric_scale_eligible", "anchors", "rejected_anchors", "warnings", "failure_reasons"],
+  "properties": {
+    "schema_version": {"const": "scale_anchor_evidence.v1"},
+    "status": {"enum": ["passed", "partial", "unavailable"]},
+    "strongest_scale_level": {"enum": ["L1", "L2", "L3", "L4", "L5", "unavailable"]},
+    "metric_scale_eligible": {"type": "boolean"},
+    "anchors": {"type": "array"}
+  }
+}

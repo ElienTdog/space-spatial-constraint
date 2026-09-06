@@ -1,0 +1,30 @@
+{
+  "schema_version": "source_baseline_snapshot.v1",
+  "version": "1.2.0",
+  "created_at": "2026-09-06",
+  "branch": "feat/spatial-acquisition-multiview-oblique-v1",
+  "parent_commit": "dddbe18dd7934ad2787041f18d6933d9795b3eac",
+  "git_commit_status": "blocked_by_sandbox_parent_git_object_database",
+  "archive": {
+    "path": "evidence/baselines/space-spatial-constraints-1.2.0-baseline.tar.gz",
+    "sha256": "63457a989b35c8b941e0f74127c6de22fec368d15a7cc45b3aa12e9ef1cbf34f",
+    "bytes_approximate": 5242880,
+    "excludes": [
+      ".git",
+      "evidence/baselines",
+      "__pycache__",
+      "*.pyc"
+    ]
+  },
+  "validation": {
+    "unit_tests": 146,
+    "unit_test_status": "passed",
+    "skill_validation": "passed",
+    "git_diff_check": "passed",
+    "real_solved_manifest_id": "sha256:20a0eda004ad93ecf80b2eeb59494c4bda6e8cd4ce13a5b92b8414cff9368d4b"
+  },
+  "restore": {
+    "command": "tar -xzf evidence/baselines/space-spatial-constraints-1.2.0-baseline.tar.gz -C /absolute/empty/destination",
+    "note": "The archive contains the complete project source state before semantic-feedback recomputation work."
+  }
+}

@@ -1,0 +1,41 @@
+{
+  "schema_version": "spatial_acquisition_request.v1",
+  "request_id": "20260902-0000-4000-8000-000000000001",
+  "images": [
+    {
+      "image_id": "view-01",
+      "path": "/Users/bytedance/Documents/毕业设计中后期/中期后进展/space-spatial-constraints/test_cases/web_airport_20260705/input.png",
+      "sha256": "fce61f0a6f2a27af8f38f66b4004fc9ea9c995a3ed5c0b277773ac4c8e06b3b0"
+    }
+  ],
+  "space_type": "airport_concourse",
+  "measurement_hints_file": null,
+  "camera_calibration_file": null,
+  "requested_capabilities": [
+    "camera",
+    "semantic_surfaces",
+    "depth",
+    "structural_lines",
+    "vanishing_frame",
+    "planes",
+    "scale_anchors",
+    "topology",
+    "reconstruction_seeds"
+  ],
+  "engine_config": {
+    "depth_anything_root": "/Users/bytedance/Documents/毕业设计中后期/中期后进展/Depth-Anything-V2-main",
+    "semantic_model_dir": "/Users/bytedance/Documents/毕业设计中后期/中期后进展/models/segformer-b1-ade20k",
+    "yolo_model": "/Users/bytedance/Documents/毕业设计中后期/中期后进展/yolo_workspace/models/yolo11s.pt",
+    "yolo_world_model": "/Users/bytedance/Documents/毕业设计中后期/中期后进展/yolo_workspace/yolov8s-worldv2.pt",
+    "clip_root": "/Users/bytedance/Documents/毕业设计中后期/中期后进展/CLIP-main/CLIP-main",
+    "deeplsd_root": "/Users/bytedance/Documents/毕业设计中后期/中期后进展/DeepLSD",
+    "deeplsd_weights_dir": "/Users/bytedance/Documents/毕业设计中后期/中期后进展/models/deeplsd-selection",
+    "cache_dir": "/tmp/space-spatial-constraints-v1-cache",
+    "enable_v2_layout": true,
+    "camera_fov_candidates": [45.0, 55.0, 65.0, 75.0, 85.0],
+    "maximum_layout_hypotheses": 3,
+    "line_detector_mode": "lsd",
+    "run_legacy_extraction": true,
+    "structure_refinement_loop": true
+  }
+}

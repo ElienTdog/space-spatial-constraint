@@ -1,0 +1,12 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "plane_evidence.v1",
+  "type": "object",
+  "required": ["schema_version", "artifact_id", "request_id", "input_images", "status", "confidence", "producer", "coordinate_system", "planes", "relative_dimensions", "warnings", "failure_reasons"],
+  "properties": {
+    "schema_version": {"const": "plane_evidence.v1"},
+    "status": {"enum": ["passed", "partial", "unavailable"]},
+    "planes": {"type": "array"},
+    "relative_dimensions": {"type": "object"}
+  }
+}

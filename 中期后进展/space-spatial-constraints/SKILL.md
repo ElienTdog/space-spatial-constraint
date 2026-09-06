@@ -1,13 +1,126 @@
 ---
 name: space-spatial-constraints
-description: Extract explainable spatial constraints from indoor or transportation-space images by running Depth Anything V2 for relative depth, YOLO for scale-anchor detection, and robust depth calibration. Use when Codex needs to automatically generate anchor references from an image, calibrate relative depth, estimate visible width/height/depth with confidence and failure reasons, or produce JSON constraints for a modeling agent rather than unverified room dimensions. Also supports manual reference JSON as a fallback.
+description: Acquire auditable spatial evidence from one to five indoor or transportation-space images, including capture metadata, camera hypotheses, semantic surfaces, relative depth, structural lines, vanishing frames, partial planes, topology, scale anchors, quality gates, and Top-K Rhino reconstruction seeds. Use when an agent needs flexible multi-view or oblique-view spatial priors without presenting model estimates as surveyed dimensions. Legacy single-image constraints remain available as a compatibility path.
 ---
 
 # Spatial Constraints
 
+## Spatial Acquisition v1
+
+The primary workflow accepts one to five unordered images. It produces parallel
+versioned artifacts rather than one authoritative dimension object:
+
+```text
+observations: masks, relative depth, lines, junctions, vanishing points
+estimates: camera hypotheses, relative planes, topology, dimensions, Top-K seeds
+reliability: status, confidence, intervals, quality gates, downgrade reasons
+```
+
+The engine also emits `observability_report.v1` and
+`spatial_pipeline_route.v1`, then deterministically selects:
+
+```text
+P0 single image, weak camera and scale priors
+P1 single image with reliable camera intrinsics
+P2 single image with usable L1/L2 metric evidence
+P3 accepted multi-view geometry with relative scale
+P4 accepted multi-view geometry with usable L1/L2 metric scale
+```
+
+Routing priority is `P4 -> P3 -> P2 -> P1 -> P0`. Missing physical
+measurements are never filled as facts. The multimodal foundation model may
+assess detected people and objects, propose alternative bounded anchors,
+identify scene and surface roles, rank existing camera hypotheses, and propose
+structural-line hints. Every proposal remains `vlm_prior` until `solve`
+binds it to deterministic evidence; the model cannot override hard gates.
+
+Create `spatial_acquisition_request.v1`, including each absolute input path and
+its SHA-256, then use the two-stage workflow:
+
+```bash
+python3 scripts/spatial_acquire.py inspect \
+  --request /absolute/acquisition_request.json \
+  --output-dir /absolute/spatial-inspection
+python3 scripts/create_model_assessment_example.py \
+  --inspection-bundle /absolute/spatial-inspection \
+  --output /absolute/model_spatial_assessment.v1.json
+# Review the original image and inspection evidence, then replace the
+# scaffold judgments with the multimodal model's structured assessment.
+python3 scripts/spatial_acquire.py solve \
+  --inspection-bundle /absolute/spatial-inspection \
+  --assessment /absolute/model_spatial_assessment.v1.json \
+  --output-dir /absolute/spatial-solved
+python3 scripts/validate_acquisition_bundle.py \
+  --bundle /absolute/spatial-solved
+```
+
+`inspect` emits `model_spatial_inspection.v1` with image assets, algorithmic
+evidence IDs, anchor candidates, structural lines, surface candidates, camera
+hypotheses, preliminary observability, and the preliminary route.
+`model_spatial_assessment.v1` must bind the inspection manifest, inspection
+artifact, image hashes, and each evidence artifact it used. `solve` publishes
+the normalized assessment and `model_assessment_verification.v1`, then runs
+deterministic semantic-feedback recomputation. Verified line hints define only
+bounded search windows; RGB edges plus semantic contact bands must refit them
+before junctions and vanishing points change. Verified surface regions constrain
+existing semantic masks, and a verified existing camera candidate drives plane,
+topology, V2 layout, cross-section, and Top-K seed recomputation. The result is
+audited in `semantic_feedback_recomputation.v1`. Unmatched hints and unbound
+anchors are rejected rather than promoted to geometry.
+
+The Skill never calls a model API. The invoking multimodal agent reads the
+inspection assets and writes the assessment. Proposed anchors receive image
+extent and class-specific interval checks but remain nonmetric L5 priors.
+
+`spatial-acquire analyze` remains available as the deterministic one-stage
+compatibility command. It does not claim that multimodal review occurred.
+
+The command accepts arbitrary one-to-five-image input and evaluates overlap,
+parallax, and degeneracy. Images that cannot be fused remain as separate view
+groups. A single image remains valid but multi-view geometry is explicitly
+`unavailable`.
+
+For oblique views, use camera hypotheses and acquisition-frame planes as the
+main geometry. Do not require an image-horizontal person slice or force all
+visible surfaces into a closed box. The person-anchored projective slice below
+is a legacy diagnostic and fallback only.
+
+Without user measurement, a fiducial, or a verified metric baseline:
+
+- monocular depth remains `relative`;
+- people and seats are L5 weak scale priors;
+- meter values are bounded hypotheses, not measurements;
+- output remains `EstimateOnly`;
+- missing dimensions are `null`, never zero with high confidence.
+
+Read [references/spatial_acquisition_contract_v1.md](references/spatial_acquisition_contract_v1.md),
+[references/spatial_acquisition_quality_gates_v1.md](references/spatial_acquisition_quality_gates_v1.md),
+[references/pipeline_routing_v1.md](references/pipeline_routing_v1.md),
+and [references/multiview_oblique_workflow.md](references/multiview_oblique_workflow.md)
+when implementing consumers.
+
+With `engine_config.enable_v2_layout=true` (the default), also consume:
+
+- `spatial_layout_hypotheses.v2.json`: camera-specific plane nodes,
+  intersections, open floor outlines, visibility frustums, Top-3 layout
+  hypotheses, and G10-G13 results.
+- `cross_section_evidence.v2.json`: local relative sections that may have
+  different widths or explicitly unavailable widths.
+- `artifacts/v2/layout_XX_projection.png`: cheap reprojection diagnostics.
+
+V2 does not call an assumed-FOV layout `non_manhattan` merely because its plane
+angles are non-orthogonal. It reports `open_partial` until camera/plane evidence
+is strong enough to separate camera uncertainty from physical geometry.
+Apply the additional gates in
+[references/oblique_nonrectangular_quality_gates_v2.md](references/oblique_nonrectangular_quality_gates_v2.md).
+
+## Legacy Single-Image Workflow
+
 ## Core Workflow
 
-Use this skill to turn image evidence into a structured spatial-constraints JSON. Treat the result as a measured constraint set with uncertainty, not as guaranteed ground-truth room dimensions.
+Use this compatibility path to turn one image into the historical
+`spatial_constraints.json`. Treat the result as a view-conditioned estimate,
+not as ground-truth room dimensions.
 
 1. Prefer the automatic pipeline for a raw image: Depth Anything V2 generates relative depth, YOLO detects anchors, then geometry calibration estimates constraints.
 2. Run `scripts/extract_spatial_constraints_auto.py` with the image and output directory.

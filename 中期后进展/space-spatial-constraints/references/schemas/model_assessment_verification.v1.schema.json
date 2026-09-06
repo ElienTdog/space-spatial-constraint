@@ -1,0 +1,40 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "model_assessment_verification.v1",
+  "type": "object",
+  "additionalProperties": true,
+  "required": [
+    "schema_version",
+    "artifact_id",
+    "request_id",
+    "input_images",
+    "status",
+    "confidence",
+    "producer",
+    "inspection_manifest_id",
+    "assessment_artifact_id",
+    "verified_anchor_assessments",
+    "verified_surface_role_assessments",
+    "verified_structural_line_hints",
+    "accepted_camera_assessments",
+    "rejected_suggestions",
+    "pipeline_recommendation",
+    "model_missing_observations",
+    "hard_gate_policy",
+    "warnings",
+    "failure_reasons"
+  ],
+  "properties": {
+    "schema_version": {"const": "model_assessment_verification.v1"},
+    "status": {"enum": ["passed", "partial", "unavailable"]},
+    "verified_anchor_assessments": {"type": "array"},
+    "verified_surface_role_assessments": {"type": "array"},
+    "verified_structural_line_hints": {"type": "array"},
+    "accepted_camera_assessments": {"type": "array"},
+    "rejected_suggestions": {"type": "array"},
+    "model_missing_observations": {
+      "type": "array",
+      "items": {"type": "string"}
+    }
+  }
+}

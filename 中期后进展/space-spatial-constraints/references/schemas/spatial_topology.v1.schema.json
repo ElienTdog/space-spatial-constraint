@@ -1,0 +1,13 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "spatial_topology.v1",
+  "type": "object",
+  "required": ["schema_version", "artifact_id", "request_id", "input_images", "status", "confidence", "producer", "surface_nodes", "relations", "closure", "warnings", "failure_reasons"],
+  "properties": {
+    "schema_version": {"const": "spatial_topology.v1"},
+    "status": {"enum": ["passed", "partial", "unavailable"]},
+    "surface_nodes": {"type": "array"},
+    "relations": {"type": "array"},
+    "closure": {"type": "object"}
+  }
+}

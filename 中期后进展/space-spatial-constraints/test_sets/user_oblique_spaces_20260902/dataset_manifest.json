@@ -1,0 +1,78 @@
+{
+  "schema_version": "spatial_acquisition_test_set.v1",
+  "test_set_id": "user_oblique_spaces_20260902",
+  "source": "user_supplied_chat_images",
+  "asset_binding_status": "unavailable",
+  "asset_binding_reason": "chat_client_did_not_expose_original_image_bytes_to_workspace",
+  "cases": [
+    {
+      "case_id": "lounge_glazed_facade_oblique",
+      "source_file_status": "unavailable",
+      "relative_path": null,
+      "sha256": null,
+      "width": null,
+      "height": null,
+      "preview_observation": {
+        "space_type": "airport_lounge",
+        "capture_mode": "single_view_oblique",
+        "dominant_geometry": "piecewise_planar_probably_manhattan",
+        "visible_surfaces": [
+          "floor_partially_occluded",
+          "ceiling",
+          "left_glazed_facade",
+          "far_partition"
+        ],
+        "risk_tags": [
+          "low_resolution_chat_preview",
+          "large_glazed_facade",
+          "floor_occluded_by_sofas",
+          "small_person_anchors",
+          "repeated_ceiling_lines",
+          "right_lateral_boundary_incomplete",
+          "room_closure_unobserved"
+        ]
+      },
+      "ground_truth": {
+        "metric_dimensions": "unavailable",
+        "camera_intrinsics": "unavailable",
+        "camera_pose": "unavailable",
+        "plane_annotations": "unavailable"
+      }
+    },
+    {
+      "case_id": "gate_d12_glazed_hall_oblique",
+      "source_file_status": "unavailable",
+      "relative_path": null,
+      "sha256": null,
+      "width": null,
+      "height": null,
+      "preview_observation": {
+        "space_type": "airport_gate_hall",
+        "capture_mode": "single_view_strong_oblique",
+        "dominant_geometry": "piecewise_planar_with_glazed_curtain_wall",
+        "visible_surfaces": [
+          "glossy_floor",
+          "ceiling",
+          "right_glazed_facade",
+          "left_wall_or_partition",
+          "red_gate_volume"
+        ],
+        "risk_tags": [
+          "large_glazed_facade",
+          "repeated_window_mullions",
+          "floor_reflections",
+          "seat_occlusion",
+          "strong_oblique_perspective",
+          "multiple_parallel_plane_candidates",
+          "texture_lines_can_dominate_vanishing_point"
+        ]
+      },
+      "ground_truth": {
+        "metric_dimensions": "unavailable",
+        "camera_intrinsics": "unavailable",
+        "camera_pose": "unavailable",
+        "plane_annotations": "unavailable"
+      }
+    }
+  ]
+}

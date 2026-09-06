@@ -1,0 +1,85 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "semantic_feedback_recomputation.v1",
+  "type": "object",
+  "additionalProperties": true,
+  "required": [
+    "schema_version",
+    "artifact_id",
+    "request_id",
+    "input_images",
+    "input_set_digest",
+    "status",
+    "confidence",
+    "producer",
+    "assessment_verification_artifact_id",
+    "source_artifact_ids",
+    "output_artifact_ids",
+    "changed_artifacts",
+    "line_refinements",
+    "rejected_line_refinements",
+    "surface_region_constraints",
+    "camera_selections",
+    "stages",
+    "hard_gate_policy",
+    "warnings",
+    "failure_reasons"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "semantic_feedback_recomputation.v1"
+    },
+    "artifact_id": {
+      "type": "string",
+      "pattern": "^sha256:[0-9a-f]{64}$"
+    },
+    "status": {
+      "enum": ["passed", "partial", "unavailable"]
+    },
+    "confidence": {
+      "type": ["number", "null"],
+      "minimum": 0,
+      "maximum": 1
+    },
+    "assessment_verification_artifact_id": {
+      "type": "string",
+      "pattern": "^sha256:[0-9a-f]{64}$"
+    },
+    "source_artifact_ids": {
+      "type": "object"
+    },
+    "output_artifact_ids": {
+      "type": "object"
+    },
+    "changed_artifacts": {
+      "type": "array",
+      "items": {"type": "string"}
+    },
+    "line_refinements": {
+      "type": "array"
+    },
+    "rejected_line_refinements": {
+      "type": "array"
+    },
+    "surface_region_constraints": {
+      "type": "array"
+    },
+    "camera_selections": {
+      "type": "array"
+    },
+    "stages": {
+      "type": "array"
+    },
+    "hard_gate_policy": {
+      "type": "object"
+    },
+    "warnings": {
+      "type": "array",
+      "items": {"type": "string"}
+    },
+    "failure_reasons": {
+      "type": "array",
+      "items": {"type": "string"}
+    }
+  }
+}

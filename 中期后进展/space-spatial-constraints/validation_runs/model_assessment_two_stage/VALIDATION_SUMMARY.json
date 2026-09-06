@@ -1,0 +1,64 @@
+{
+  "schema_version": "spatial_assessment_validation_summary.v1",
+  "validation_date": "2026-09-06",
+  "source_tree_digest": "72aa94a8a8894e4888476910e3641433bd7336aa4ad12e723a1c885b54268906",
+  "input": {
+    "image_id": "view-01",
+    "sha256": "fce61f0a6f2a27af8f38f66b4004fc9ea9c995a3ed5c0b277773ac4c8e06b3b0",
+    "space_type": "airport_concourse"
+  },
+  "inspection": {
+    "status": "partial",
+    "manifest_id": "sha256:3a200ebd8988808579dcd281b9ad15e112c22e1e6621cd3084b51ebd1236d125",
+    "inspection_artifact_id": "sha256:e3e02c915546efe315628af634d7bfcf5b192341498fb44596b39d23a0bdc68c",
+    "preliminary_pipeline": "P0"
+  },
+  "assessment": {
+    "path": "validation_runs/airport_model_spatial_assessment_v1.json",
+    "status": "partial",
+    "artifact_id": "sha256:98c957ab71b0d57bd37f78903d5db206bdc163236eb065412d57d9f688fb3e3b",
+    "model_identity": "unavailable",
+    "verified_anchor_decisions": [
+      "rejected",
+      "rejected",
+      "candidate_prior"
+    ],
+    "verified_structural_line_count": 4,
+    "verified_surface_role_count": 3,
+    "accepted_camera_count": 1,
+    "rejected_suggestion_count": 0
+  },
+  "solved": {
+    "status": "partial",
+    "manifest_id": "sha256:20a0eda004ad93ecf80b2eeb59494c4bda6e8cd4ce13a5b92b8414cff9368d4b",
+    "replay_manifest_id": "sha256:20a0eda004ad93ecf80b2eeb59494c4bda6e8cd4ce13a5b92b8414cff9368d4b",
+    "verification_artifact_id": "sha256:9060b2dbbc40f8d6f1536d34df985cc9f03a359ccd819b64d4cd43f54d73c1b0",
+    "pipeline": "P0",
+    "model_class": "EstimateOnly",
+    "remaining_applied_anchor_count": 0,
+    "proposed_vlm_anchor_count": 1,
+    "scale_level": "unavailable",
+    "seed_count": 3,
+    "record_count": 11,
+    "extension_count": 7,
+    "file_count": 50
+  },
+  "automated_tests": {
+    "count": 146,
+    "status": "passed",
+    "skipped": 0
+  },
+  "negative_tests": [
+    "assessment_manifest_binding_mismatch_rejected",
+    "unmatched_model_line_rejected",
+    "user_measurement_rejection_blocked",
+    "weak_anchor_rejection_invalidates_legacy_scale"
+  ],
+  "limitations": [
+    "single_view_only",
+    "camera_intrinsics_assumed",
+    "no_metric_ground_truth",
+    "model_identity_unavailable",
+    "P1_to_P4_real_accuracy_unvalidated"
+  ]
+}

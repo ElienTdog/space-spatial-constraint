@@ -1,0 +1,10 @@
+__pycache__/
+*.pyc
+.spatial-cache/
+test_cases/
+validation_runs/*
+!validation_runs/*/
+validation_runs/*/*
+!validation_runs/*/VALIDATION_SUMMARY.json
+!validation_runs/*_request.json
+!validation_runs/*_assessment_v1.json

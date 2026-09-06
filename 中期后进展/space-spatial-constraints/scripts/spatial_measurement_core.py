@@ -123,7 +123,10 @@ def reference_depth_from_bbox(
 def distance_from_reference_height(pixel_height: float, real_height: float, camera: CameraModel) -> float:
     if pixel_height <= 0 or real_height <= 0:
         raise ValueError("pixel_height and real_height must be positive")
-    return float((camera.fx * real_height) / pixel_height)
+    # Image height is measured on the vertical image axis, so the matching
+    # focal component is fy. This remains an approximation unless camera pose,
+    # lens distortion, and the reference object's orientation are known.
+    return float((camera.fy * real_height) / pixel_height)
 
 
 def weighted_linear_fit(x: np.ndarray, y: np.ndarray, weights: np.ndarray) -> Tuple[float, float]:
@@ -204,6 +207,11 @@ def robust_depth_calibration(
 
     failure_reasons: List[str] = []
     quality_warnings: List[str] = []
+    if (
+        not np.isfinite(fit_result["k"])
+        or abs(float(fit_result["k"])) <= 1e-6
+    ):
+        failure_reasons.append("degenerate_depth_calibration_slope")
     if negative_ratio > max_negative_ratio:
         failure_reasons.append("too_many_non_positive_metric_depth_values")
     if len({r.get("name_en") or r.get("class") for r in kept}) < 2 and len(kept) >= 3:

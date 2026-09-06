@@ -1,5 +1,80 @@
 # Spatial Constraints Workflow
 
+## 0. Spatial Acquisition v1 Main Workflow
+
+The primary entry points are:
+
+```text
+spatial_acquisition_request.v1
+-> spatial-acquire inspect
+-> immutable capture and EXIF normalization
+-> per-view semantic, relative-depth, line, junction, and VP evidence
+-> pairwise overlap and multi-view geometry when 2-5 views support it
+-> acquisition-frame partial planes and topology
+-> relative dimensions plus scale-graded metric hypotheses
+-> preliminary observability report and P0-P4 route
+-> model_spatial_inspection.v1
+-> multimodal review of the original image and bound evidence
+-> model_spatial_assessment.v1
+-> spatial-acquire solve
+-> deterministic assessment verification
+-> RGB + semantic-contact local line refit
+-> junction, VP, selected-camera plane, topology, layout, and section recompute
+-> recomputed observability report and P0-P4 route
+-> layout-linked Top-K Rhino seeds, G15, and quality report
+-> spatial_acquisition_manifest.v1 written last
+```
+
+This main path supports oblique views and does not require every image to
+produce a closed person-anchored rectangle. The remaining sections describe
+the preserved legacy single-image implementation used as an evidence provider.
+See `multiview_oblique_workflow.md` and
+`spatial_acquisition_quality_gates_v1.md`.
+
+The model assessment is semantic input, not geometry truth. A rejected weak
+person anchor can invalidate its legacy calibration. A proposed door, tile, or
+other object remains a bounded `vlm_prior` candidate until an algorithm or user
+measurement validates it. Structural-line hints must match an existing
+algorithmic line before they appear in verification output, and camera choices
+must reference an existing camera hypothesis.
+
+The invoking Agent performs the multimodal review; this Skill does not call a
+model API. A verified line segment is a bounded search window, not output
+geometry. `solve` accepts a replacement line only after deterministic RGB-edge
+and semantic-contact support passes. Accepted surface regions can crop an
+existing semantic class for plane refitting, but cannot invent a class. A
+selected camera must already exist in `camera_evidence.v1`.
+
+When `engine_config.enable_v2_layout=true`, the same run additionally performs:
+
+```text
+bounded camera hypotheses
+-> camera-specific local-normal regions
+-> deduplicated piecewise planes
+-> plane intersections
+-> open floor-polygon candidates
+-> local cross-sections
+-> Top-3 joint layout hypotheses
+-> cheap image-space projection scoring
+```
+
+These outputs are optional manifest extensions, so the V1 record contract and
+legacy consumers remain unchanged. See
+`oblique_nonrectangular_quality_gates_v2.md`.
+
+Every successful run also emits `observability_report.v1` and
+`spatial_pipeline_route.v1`. The router selects the strongest eligible path:
+
+```text
+P4 multi-view + usable metric scale
+P3 multi-view + relative scale
+P2 single-view path + usable metric anchor
+P1 single-view path + reliable camera intrinsics
+P0 weak-prior fallback
+```
+
+See `pipeline_routing_v1.md`.
+
 ## 1. Inputs
 
 Automatic pipeline requires:
@@ -80,8 +155,12 @@ For each anchor:
 8. Estimate anchor distance:
 
 ```text
-distance = fx * real_height / pixel_height
+distance = fy * real_height / pixel_height
 ```
+
+This is only a pinhole approximation for an upright, fully visible reference
+whose top and bottom are at approximately the same depth. Camera pose,
+distortion, truncation, and object-size variation remain error sources.
 
 ## 6. Depth Calibration
 
@@ -103,6 +182,7 @@ Allow positive or negative `k`. A negative `k` can be valid when the relative de
 Reject or fail when:
 
 - fewer than two usable anchors remain;
+- the fitted scale slope is zero or numerically degenerate;
 - calibrated non-positive depth ratio exceeds the threshold;
 - large residuals remove too many references;
 Low class diversity is reported as a quality warning instead of an automatic failure for person-heavy scenes.

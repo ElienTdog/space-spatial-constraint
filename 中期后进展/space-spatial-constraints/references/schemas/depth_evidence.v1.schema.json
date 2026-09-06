@@ -1,0 +1,11 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "depth_evidence.v1",
+  "type": "object",
+  "required": ["schema_version", "artifact_id", "request_id", "input_images", "status", "confidence", "producer", "views", "warnings", "failure_reasons"],
+  "properties": {
+    "schema_version": {"const": "depth_evidence.v1"},
+    "status": {"enum": ["passed", "partial", "unavailable"]},
+    "views": {"type": "array"}
+  }
+}

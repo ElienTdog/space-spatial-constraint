@@ -1,0 +1,26 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "cross_section_evidence.v2",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "artifact_id",
+    "request_id",
+    "input_images",
+    "status",
+    "confidence",
+    "producer",
+    "coordinate_system",
+    "unit",
+    "cross_sections",
+    "warnings",
+    "failure_reasons"
+  ],
+  "properties": {
+    "schema_version": {"const": "cross_section_evidence.v2"},
+    "status": {"enum": ["passed", "partial", "unavailable"]},
+    "coordinate_system": {"const": "acquisition_frame"},
+    "unit": {"enum": ["relative", "meter"]},
+    "cross_sections": {"type": "array"}
+  }
+}

@@ -1,0 +1,64 @@
+{
+  "schema_version": "spatial_acquisition_validation_summary.v1",
+  "status": "passed",
+  "fixture": "user_attachment_single_view_request.json",
+  "input_sha256": "9a520172b5f431be3bf7707faf5622579deef56d5894d7bbf96d6a41f63d0665",
+  "input_width": 3024,
+  "input_height": 4032,
+  "engine_version": "1.1.0",
+  "source_tree_digest": "83a51e945febb82df21dbc815bcd97911b8d8c5b1056d94e5e3669252c5b51a9",
+  "request_digest": "c5785fb93bb612f2c81cb5b209763569f8c6414cc4cc87c943f381473e9d25bc",
+  "manifest_id": "sha256:b546abad337f3fcf3d31c85e6a8388049cfd3103dfe40931f1acfeecf801854c",
+  "replay_manifest_id": "sha256:b546abad337f3fcf3d31c85e6a8388049cfd3103dfe40931f1acfeecf801854c",
+  "bundle_status": "partial",
+  "record_count": 11,
+  "extension_count": 4,
+  "file_count": 47,
+  "selected_pipeline": "P0",
+  "metric_scale_usable": false,
+  "metric_dimensions_status": "partial",
+  "model_class": "EstimateOnly",
+  "seed_count": 3,
+  "seed_parameters": [
+    {
+      "camera_hypothesis_id": "view-01-camera-assumed-fov",
+      "width": 6.085769,
+      "height": 4.127067,
+      "depth": 24.0
+    },
+    {
+      "camera_hypothesis_id": "view-01-camera-fov-75",
+      "width": 4.99033,
+      "height": 4.127067,
+      "depth": 29.268293
+    },
+    {
+      "camera_hypothesis_id": "view-01-camera-fov-45",
+      "width": 7.181207,
+      "height": 4.127067,
+      "depth": 20.338983
+    }
+  ],
+  "relative_dimensions": {
+    "unit": "relative",
+    "width": null,
+    "height": 0.930256,
+    "visible_depth": 0.473295
+  },
+  "missing_observations": [
+    "absolute_scale",
+    "complete_lateral_boundary_set",
+    "cross_view_parallax",
+    "full_room_depth_endpoint",
+    "relative_width",
+    "reliable_camera_intrinsics"
+  ],
+  "bundle_verification_passed": true,
+  "published_absolute_path_match_count": 0,
+  "claims": [
+    "P0 routing is validated on a second real image.",
+    "Weak person-derived metric values remain partial and EstimateOnly.",
+    "Depth is a bounded default because visible depth is not full room depth.",
+    "No metric accuracy claim is possible without ground truth."
+  ]
+}

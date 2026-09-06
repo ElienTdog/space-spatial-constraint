@@ -16,13 +16,22 @@ from spatial_measurement_core import deduplicate_dict_references
 
 
 DEFAULT_MODEL_PATH = Path(
-    "/Users/bytedance/Documents/毕业设计中后期/中期后进展/yolo_workspace/models/yolo11s.pt"
+    os.environ.get(
+        "SPATIAL_YOLO_MODEL",
+        Path(__file__).resolve().parents[2] / "yolo_workspace" / "models" / "yolo11s.pt",
+    )
 )
 DEFAULT_YOLO_WORLD_MODEL_PATH = Path(
-    "/Users/bytedance/Documents/毕业设计中后期/中期后进展/yolo_workspace/yolov8s-worldv2.pt"
+    os.environ.get(
+        "SPATIAL_YOLO_WORLD_MODEL",
+        Path(__file__).resolve().parents[2] / "yolo_workspace" / "yolov8s-worldv2.pt",
+    )
 )
 DEFAULT_CLIP_ROOT = Path(
-    "/Users/bytedance/Documents/毕业设计中后期/中期后进展/CLIP-main/CLIP-main"
+    os.environ.get(
+        "SPATIAL_CLIP_ROOT",
+        Path(__file__).resolve().parents[2] / "CLIP-main" / "CLIP-main",
+    )
 )
 
 ANCHOR_STANDARDS: Dict[str, Dict[str, Any]] = {

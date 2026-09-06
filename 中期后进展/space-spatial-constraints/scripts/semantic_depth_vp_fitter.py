@@ -997,6 +997,12 @@ def run_structure_refinement_loop(
     final_ratio = rectangle_height_difference_ratio(current, anchor_y)
     audit["final_rectangle_height_difference_ratio"] = round(final_ratio, 6) if final_ratio is not None else None
     audit["final_rectangle_consistent"] = bool(final_ratio is not None and final_ratio <= REFINEMENT_MAX_RECTANGLE_HEIGHT_DIFFERENCE_RATIO)
+    if (
+        audit["final_accepted_count"] == 4
+        and current_vp.get("accepted")
+        and audit["final_rectangle_consistent"]
+    ):
+        audit["output_policy"] = "accepted"
     return current, current_vp, audit
 
 
@@ -2237,13 +2243,21 @@ def run(
             write_json(refinement_dir / "refinement_summary.json", refinement)
         accepted = [line for line in lines if line["status"] == "accepted"]
         quality_gate = semantic_depth_vp_quality(lines, details["vp"])
+        refinement_consistent = refinement.get("final_rectangle_consistent")
+        if refinement.get("enabled") and refinement_consistent is False:
+            quality_gate["passed"] = False
+            quality_gate["rejected"].append({
+                "reason": "refinement_rectangle_height_disagreement",
+                "height_difference_ratio": refinement.get("final_rectangle_height_difference_ratio"),
+                "maximum_ratio": REFINEMENT_MAX_RECTANGLE_HEIGHT_DIFFERENCE_RATIO,
+            })
         warnings = list(quality_gate["warnings"])
         if not quality_gate["passed"]:
             warnings.append("semantic_depth_structure_frame_not_eligible_for_dimensions")
         overview = final_spatial_overview_geometry(lines, person_references, image.shape[:2], quality_gate, refinement)
         write_json(staging / "final_spatial_overview.json", overview)
         save_image(staging / "final_spatial_overview.png", draw_final_spatial_overview(image, lines, overview))
-        report = {"success": bool(lines), "schema_version": "semantic_depth_vp_fitter.v1", "method": "semantic_depth_vp_fitted", "input": {"image_path": str(image_path.resolve()), "image_sha256": sha256_file(image_path)}, "semantic_replay": details["semantic_replay"], "native_shape": geometry["native_shape"], "depth": {"path": str(depth_path.resolve()), "sha256": sha256_file(depth_path), "curvature_statistics": {key: round(value, 8) for key, value in details["curvature_statistics"].items()}}, "person_exclusion": {"path": str(person_references.resolve()), "sha256": sha256_file(person_references), "native_ratio": details["excluded_ratio"]}, "vanishing_point": details["vp"], "counts": {"accepted": len(accepted), "partial": len(lines) - len(accepted)}, "quality_gate": quality_gate, "eligible_for_dimensions": bool(quality_gate["passed"]), "refinement": refinement, "artifacts": {"final_spatial_overview": "final_spatial_overview.png", "final_spatial_overview_json": "final_spatial_overview.json"}, "warnings": warnings, "limitations": ["no_rgb_lsd_or_deeplsd_used", "no_point_cloud_used"]}
+        report = {"success": bool(lines), "schema_version": "semantic_depth_vp_fitter.v1", "method": "semantic_depth_vp_fitted", "input": {"image_path": str(image_path.resolve()), "image_sha256": sha256_file(image_path)}, "semantic_replay": details["semantic_replay"], "native_shape": geometry["native_shape"], "depth": {"path": str(depth_path.resolve()), "sha256": sha256_file(depth_path), "curvature_statistics": {key: round(value, 8) for key, value in details["curvature_statistics"].items()}}, "person_exclusion": {"path": str(person_references.resolve()), "sha256": sha256_file(person_references), "native_ratio": details["excluded_ratio"]}, "vanishing_point": details["vp"], "counts": {"accepted": len(accepted), "partial": len(lines) - len(accepted)}, "quality_gate": quality_gate, "eligible_for_dimensions": bool(quality_gate["passed"] and overview.get("status") == "accepted_for_dimensions"), "refinement": refinement, "artifacts": {"final_spatial_overview": "final_spatial_overview.png", "final_spatial_overview_json": "final_spatial_overview.json"}, "warnings": warnings, "limitations": ["no_rgb_lsd_or_deeplsd_used", "no_point_cloud_used"]}
         write_json(staging / "semantic_depth_vp_report.json", report)
         write_json(staging / "artifact_manifest.json", manifest(staging, {"image_sha256": sha256_file(image_path), "semantic_manifest_sha256": sha256_file(semantic_run_dir / "artifact_manifest.json"), "depth_sha256": sha256_file(depth_path), "person_references_sha256": sha256_file(person_references), "source_sha256": sha256_file(Path(__file__))}))
         os.replace(staging, output_dir)

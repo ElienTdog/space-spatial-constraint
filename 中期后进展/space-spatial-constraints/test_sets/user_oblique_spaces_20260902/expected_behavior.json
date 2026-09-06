@@ -1,0 +1,71 @@
+{
+  "schema_version": "spatial_acquisition_test_expectations.v1",
+  "test_set_id": "user_oblique_spaces_20260902",
+  "applies_to_all_cases": {
+    "allowed_bundle_status": [
+      "partial",
+      "unavailable"
+    ],
+    "forbidden_bundle_status": [
+      "passed"
+    ],
+    "required_model_class": "EstimateOnly",
+    "required_scale_kind": "relative",
+    "metric_dimension_eligibility": false,
+    "room_closure_must_not_be_forced": true,
+    "glass_zero_pixels_must_mean": "glass_evidence_unavailable",
+    "single_vp_must_not_mean": "complete_manhattan_frame",
+    "assumed_fov_must_not_be_passed": true,
+    "non_positive_dimension_must_be_null": true,
+    "legacy_best_available_slice_may_drive_dimensions": false,
+    "required_process_artifacts": [
+      "original",
+      "normalized",
+      "semantic_surface_masks",
+      "relative_depth_visualization",
+      "structural_line_overlay",
+      "quality_report"
+    ]
+  },
+  "cases": {
+    "lounge_glazed_facade_oblique": {
+      "expected_useful_evidence": [
+        "floor_mask",
+        "ceiling_mask",
+        "left_glazed_or_wall_plane_candidate",
+        "longitudinal_direction_candidate"
+      ],
+      "must_remain_unavailable_without_additional_evidence": [
+        "closed_floor_polygon",
+        "complete_room_width",
+        "metric_height",
+        "metric_depth"
+      ],
+      "expected_failure_or_warning_reasons": [
+        "floor_occlusion_high",
+        "right_lateral_plane_unobserved_or_weak",
+        "absolute_scale_not_observed"
+      ]
+    },
+    "gate_d12_glazed_hall_oblique": {
+      "expected_useful_evidence": [
+        "floor_mask",
+        "ceiling_mask",
+        "right_glazed_or_wall_plane_candidate",
+        "longitudinal_vanishing_direction",
+        "red_gate_volume_as_non_room_boundary"
+      ],
+      "must_remain_unavailable_without_additional_evidence": [
+        "surveyed_room_width",
+        "surveyed_room_height",
+        "complete_manhattan_frame_if_only_one_direction_passes",
+        "closed_floor_polygon"
+      ],
+      "expected_failure_or_warning_reasons": [
+        "reflection_or_transparency_uncertainty",
+        "repeated_mullion_texture_risk",
+        "absolute_scale_not_observed"
+      ]
+    }
+  }
+}

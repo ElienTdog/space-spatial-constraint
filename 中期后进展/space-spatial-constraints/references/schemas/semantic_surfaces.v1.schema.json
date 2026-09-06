@@ -1,0 +1,12 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "semantic_surfaces.v1",
+  "type": "object",
+  "required": ["schema_version", "artifact_id", "request_id", "input_images", "status", "confidence", "producer", "class_policy", "views", "warnings", "failure_reasons"],
+  "properties": {
+    "schema_version": {"const": "semantic_surfaces.v1"},
+    "status": {"enum": ["passed", "partial", "unavailable"]},
+    "class_policy": {"type": "object"},
+    "views": {"type": "array"}
+  }
+}

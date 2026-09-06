@@ -1,5 +1,41 @@
 # Spatial Constraints Schema
 
+> Compatibility schema: this document describes the historical single-image
+> `spatial_constraints.json`. New consumers should enter through
+> `spatial_acquisition_manifest.v1`; see
+> [spatial_acquisition_contract_v1.md](spatial_acquisition_contract_v1.md).
+> The legacy object is preserved under each bundle's `legacy/views/` and no
+> existing field is removed.
+
+V2 non-rectangular geometry is not added inside this legacy object. It is
+published as the optional manifest extensions
+`spatial_layout_hypotheses.v2.json` and
+`cross_section_evidence.v2.json`, preserving this schema byte-for-byte for old
+consumers.
+
+Pipeline selection is published separately as the optional,
+content-addressed extensions `observability_report.v1.json` and
+`pipeline_route.v1.json`. They select P0-P4 without changing this legacy
+single-image object.
+
+The two-stage multimodal workflow adds four parallel extensions:
+
+- `model_spatial_inspection.v1.json` indexes the original/normalized images,
+  overlays, deterministic candidates, and evidence artifact IDs for review.
+- `model_spatial_assessment.v1.json` records scene, anchor, surface, line, and
+  camera judgments made by the multimodal foundation model.
+- `model_assessment_verification.v1.json` records which judgments could be
+  bound to deterministic evidence and why other suggestions were rejected.
+- `semantic_feedback_recomputation.v1.json` records bounded local line
+  refinements, selected existing camera hypotheses, accepted surface regions,
+  each recomputation stage, and before/after artifact IDs.
+
+The assessment must bind the inspection manifest ID, inspection artifact ID,
+input image SHA set, and every evidence artifact it cites. Newly inferred
+dimensions use `source=vlm_prior`; they are not user measurements. Model line
+coordinates remain search hints until RGB and semantic-contact evidence refits
+them.
+
 ## Input References
 
 The references file may be a list, or an object with `references` or `kept`.
